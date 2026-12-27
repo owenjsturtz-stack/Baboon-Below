@@ -18,6 +18,9 @@ p{margin:0 0 14px;max-width:62ch;text-wrap:pretty}
 .hero .wrap{position:relative;z-index:1;width:100%}
 .hero .logo{width:min(620px,86vw)}
 .hero p{font-size:clamp(18px,2.2vw,22px);line-height:1.45;margin:16px 0 0;max-width:46ch}
+.hero .get{display:inline-block;margin-top:22px;padding:13px 28px;border-radius:10px;background:var(--gold);color:#2a0f04;font-size:20px;font-weight:bold;line-height:1.3;text-decoration:none}
+.hero .get:hover{background:#ffd97a;color:#2a0f04}
+.hero .note{font-size:15px;color:var(--soft);margin-top:14px;max-width:58ch}
 
 /* picture beside text, the sides take turns */
 .row{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(20px,4vw,56px);align-items:center;margin-top:clamp(36px,6vw,80px)}

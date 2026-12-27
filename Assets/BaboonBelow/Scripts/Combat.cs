@@ -28,7 +28,7 @@ namespace BB
         public void Tick(float dt)
         {
             // reach over your shoulder: swap with the weapon on your back
-            if (!thrown && !h.climb && whirl <= 0 && !Player.Me.down && Run.phase == Phase.Dungeon && !UI.HoldsItem(i) && (h.gripDown && Behind() || Inp.swapBack && i == 1)) { var o = W; W = Me.back; Me.back = o; Snd.Play("grab", h.pos, .8f, .8f); Snd.Play("armor", h.pos, .4f, 1.3f); Inp.Buzz(i, .7f, .08f); Fx.Burst(Fx.T.Glow, h.pos, 8, 1, .07f, .4f, W.D.col); UI.Toast(W.k == WK.Fist ? "HANDS FREE" : W.Name.ToUpper(), Me.back.k == WK.Fist ? "" : Me.back.Name + " is on your back", 1.4f, W.Col); drawnAt = Time.time; }
+            if (!thrown && !h.climb && whirl <= 0 && !Player.Me.down && Run.phase == Phase.Dungeon && !UI.HoldsItem(i) && !(Owner.Hammer && i == 1) && (h.gripDown && Behind() || Inp.swapBack && i == 1)) { var o = W; W = Me.back; Me.back = o; Snd.Play("grab", h.pos, .8f, .8f); Snd.Play("armor", h.pos, .4f, 1.3f); Inp.Buzz(i, .7f, .08f); Fx.Burst(Fx.T.Glow, h.pos, 8, 1, .07f, .4f, W.D.col); UI.Toast(W.k == WK.Fist ? "HANDS FREE" : W.Name.ToUpper(), Me.back.k == WK.Fist ? "" : Me.back.Name + " is on your back", 1.4f, W.Col); drawnAt = Time.time; }
             // tap mode: one squeeze takes the weapon out, the next puts it away, a squeeze in mid swing throws it
             if (Save.D.toggle && h.gripDown && W.k != WK.Fist && !thrown && !h.climb && whirl <= 0 && !Player.Me.down && !UI.HoldsItem(i)) { if (on && h.Speed > 3.2f) Throw(); else on = !on; }
             var w = Active; var d = w.D; if (h.gripDown && W.k != WK.Fist && !thrown && Drawn) { Snd.Play("grab", h.pos, .5f, 1.2f); drawnAt = Time.time; lastA = Vector3.zero; }
@@ -40,7 +40,7 @@ namespace BB
             if (Player.Me.down) { lastA = a; lastB = b; return; }
             if (sp > d.min && (!h.touch || Drawn)) Sweep(w, a, b, sp, tv);
             Slap(a, b, sp, d.rad); lastA = a; lastB = b;
-            if (h.trigDown && !UI.HoldsItem(i) && !UI.PanelOpen) Special();
+            if (h.trigDown && !UI.HoldsItem(i) && !UI.PanelOpen && !Owner.Steps) Special();
             if (!Save.D.toggle && h.gripUp && W.k != WK.Fist && !thrown && !h.climb && Time.time - drawnAt > .12f && h.Speed > 3.2f && !UI.HoldsItem(i)) Throw();
             if (thrown) { away += dt; if (away > 6) Back(); } if (whirl > 0) { whirl -= dt; }
         }
@@ -191,7 +191,7 @@ namespace BB
         /// <summary>Called on the headset of whoever beat the enemy.</summary>
         public void OnKill(Enemy e, HitInfo h)
         {
-            Me.kills++; Save.D.kills++; Save.D.kindKills[Mathf.Min(23, (int)e.kind)]++; if (h.thrown) Save.D.thrown++; Save.Dirty(); int v = Me.L(Bn.Vampire); if (v > 0) Player.Me.Heal(1 + v, false); foreach (var a in arm) if (a.Drawn && (a.W.aff & Aff.Vampiric) != 0) { Player.Me.Heal(2, false); break; }
+            if (Owner.Hammer) Fx.Number(e.Center + Vector3.up * .55f, "BANNED!", new Color(1, .35f, .25f), 1.7f); Me.kills++; Save.D.kills++; Save.D.kindKills[Mathf.Min(23, (int)e.kind)]++; if (h.thrown) Save.D.thrown++; Save.Dirty(); int v = Me.L(Bn.Vampire); if (v > 0) Player.Me.Heal(1 + v, false); foreach (var a in arm) if (a.Drawn && (a.W.aff & Aff.Vampiric) != 0) { Player.Me.Heal(2, false); break; }
             int gt = Me.L(Bn.GoldenTouch); if (gt > 0 && U.P(.02f * gt) && e.kind != EK.Dummy) Loot.Golden(e.Center, 1); int md = Me.L(Bn.Meltdown); if (md > 0 && e.Burning) { var p = e.Center; float r = 2.7f; Effects.Send(2, p, new Vector3(r, 0, 0), new Color(1, .5f, .15f)); Fx.Boom(p, r, new Color(1, .5f, .15f)); Snd.Play("fire_hit", p, .9f); foreach (var q in Enemy.Near(p.WithY(0), r)) if (q != e) Deal(q, (18 + 12 * md) * Me.DmgMul(false), q.Center, (q.Center - p).normalized, new HitInfo { knock = 2, burn = 4 }, new Wpn(WK.Fire), false, null, false); }
             if (e.Frozen && Me.Has(Bn.Shatter)) for (int i = 0; i < 5; i++) Proj.Fire(PK.Shard, e.Center, U.OnCircle(i * 1.257f, 11) + Vector3.up, 9 * Me.L(Bn.Shatter) * Me.DmgMul(false), 0);
         }
@@ -225,7 +225,7 @@ namespace BB
             start = pos; rad = .12f; life = 4; string mesh = null; float size = 1; slap = owner < 0; Material mat = Res.Char("Items");
             switch (k)
             {
-                case PK.Weapon: case PK.Ghost: w = Wpn.Unpack(data); mesh = w.D.mesh ?? "w_club"; rad = .24f; life = 5; pierce = w.k == WK.Shield ? home : 3; home = 0; spin = 1300; mat = k == PK.Ghost ? GhostMat(w.k >= WK.Scythe) : w.D.Mat; break;
+                case PK.Weapon: case PK.Ghost: w = Wpn.Unpack(data, owner == Net.me ? Owner.Is : Player.Get(owner)?.owner ?? false); mesh = w.D.mesh ?? "w_club"; rad = .24f; life = 5; pierce = w.k == WK.Shield ? home : 3; home = 0; spin = 1300; mat = k == PK.Ghost && w.rar < 5 ? GhostMat(w.k >= WK.Scythe) : w.D.Mat; break;
                 case PK.Whirl: w = Wpn.Unpack(data); mesh = w.D.mesh; mat = w.D.Mat; life = 3.2f; rad = .42f; pierce = 999; size = 1.35f; break;
                 case PK.Slash: life = .75f; rad = .55f; pierce = 99; break;
                 case PK.Dagger: mesh = "w_dagger"; life = 1; rad = .13f; mat = GhostMat(false); break;
@@ -271,7 +271,7 @@ namespace BB
             if (home > 0) { var e = Enemy.Get(home); if (e != null && !e.dead) { float s = Mathf.Max(k == PK.Homing ? 9 : 7, vel.magnitude); vel = Vector3.RotateTowards(vel, (e.Center - pos).normalized * s, dt * 7, dt * 12); } }
             else if (k == PK.Orb && owner < 0) { var tp = NearestPlayer(pos); if (tp != null && age < 3.4f) { float s = vel.magnitude; vel = Vector3.RotateTowards(vel, (tp.Chest - pos).normalized * s, dt * 1.35f, 0); } }
             if (k == PK.Weapon || k == PK.Ghost || k == PK.Banana) { float turn = w.k == WK.Rang || k == PK.Banana ? .55f : .75f; if (k == PK.Weapon && !back && age > turn && pierce <= 0 || age > 1.1f && k == PK.Weapon) back = true; if (k == PK.Banana && age > 1.2f && !back) { back = true; hit.Clear(); } if (k == PK.Ghost && age > 1.1f) { End(false); return; } if (back) { if (k == PK.Banana) { var bs = Enemy.FindBoss(); if (bs == null || (bs.Center - pos).magnitude < 1.2f) { End(false); return; } vel = Vector3.MoveTowards(vel, (bs.Center - pos).normalized * 9, dt * 40); } else { var pl = Player.Get(owner); if (pl == null) { End(false); return; } var hp = pl.hand[hand]; var dd = hp - pos; float s = Mathf.Min(24, 11 + age * 6); vel = dd.normalized * s; if (dd.magnitude < s * dt + .28f) { if (Mine) Arms.I.arm[hand].Back(); End(false); return; } } } }
-            vel.y -= g * dt; var o = pos; pos += vel * dt; Trail();
+            vel.y -= g * dt; var o = pos; pos += vel * dt; Trail(); if (k == PK.Weapon && !back && w.rar == 5 && Mine) BanHammer.Fly(o, pos, vel);
             RaycastHit hitw = default; bool world = !(k == PK.Weapon && back) && k != PK.Orb && k != PK.Whirl && k != PK.Slash && Physics.Linecast(o, pos, out hitw, K.Sight, QueryTriggerInteraction.Ignore); if (world) pos = hitw.point + hitw.normal * .02f; if (k == PK.Orb && Physics.CheckSphere(pos, .05f, K.Sight)) { End(true); return; }
             if (Mine) { HitFoes(o, pos, dt); if (done) return; if (World.HitProps(o, pos, rad, 9, vel.normalized) && k != PK.Weapon && k != PK.Slash && k != PK.Bolt) { End(true); return; } } if (owner < 0) HitMe(o); if (done) return;
             if (world) { if (k == PK.Weapon) { back = true; Snd.Play("hit_rock", pos, .5f, 1.2f); Fx.Hit(pos, hitw.normal, new Color(1, .9f, .7f), .3f); } else { End(true); return; } }

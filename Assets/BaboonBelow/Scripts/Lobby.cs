@@ -97,7 +97,7 @@ namespace BB
         static readonly (string name, Vector3 at, float yaw, int fur, int hat, int set, int parts, string[] say)[] folk = {
             ("Kiki", new Vector3(-8.35f, 0, -6.35f), 40, 2, 1, -1, 0, new[] { "Swing your arms, push the floor behind you!", "I once climbed that tower for a banana.", "Vines, ivy, walls... everything is a ladder." }),
             ("Old Rafi", new Vector3(-8.7f, 0, 5.0f), 75, 4, 0, 1, 7, new[] { "Each portal is a different world.", "Beat a boss and a new portal wakes up.", "The Frozen Palace waits at the very end." }),
-            ("Tango", new Vector3(8.7f, 0, 11.35f), 200, 6, 0, 3, 7, new[] { "Three pieces of one set give you a bonus!", "Elites carry the good armor.", "This? Forged in lava. Itches a little." }),
+            ("Tango", new Vector3(6.7f, 0, 11.4f), 150, 6, 0, 3, 7, new[] { "Three pieces of one set give you a bonus!", "Elites carry the good armor.", "This? Forged in lava. Itches a little." }),
             ("Zuzu", new Vector3(5.6f, 0, -7.4f), 150, 7, 5, -1, 0, new[] { "Eleven relics. I found... none.", "Cracked walls hide secret rooms. Bonk them!", "Banana Thieves run fast. Throw something!" }),
             ("Bibi", new Vector3(-6.35f, 0, 9.6f), 120, 8, 0, 4, 5, new[] { "Raise both hands and smash the floor!", "Hit them when they glint. That's a parry.", "Grab a pot and throw it. Very healthy." }) };
         static void Folk()

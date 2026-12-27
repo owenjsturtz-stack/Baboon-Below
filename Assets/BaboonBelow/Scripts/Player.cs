@@ -6,9 +6,9 @@ namespace BB
     /// <summary>A weapon model shown in a hand.</summary>
     public sealed class WeaponView
     {
-        public readonly Transform t; MeshFilter mf; readonly MeshRenderer mr; int pack = -2; float show; public Wpn w; readonly Transform root;
+        public readonly Transform t; MeshFilter mf; readonly MeshRenderer mr; int pack = -2; bool boss; float show; public Wpn w; readonly Transform root;
         public WeaponView(Transform parent) { root = parent; var g = U.Go("weapon", parent, Shapes.Cube, Res.Char("Items")); t = g.transform; mf = g.GetComponent<MeshFilter>(); mr = g.GetComponent<MeshRenderer>(); g.SetActive(false); }
-        public void Set(int p) { if (p == pack) return; pack = p; w = Wpn.Unpack(p); if (w.D.mesh != null) { mf.sharedMesh = Res.Mesh(w.D.mesh); mr.sharedMaterial = w.D.Mat; } show = 0; }
+        public void Set(int p, bool owner = false) { if (p == pack && owner == boss) return; pack = p; boss = owner; w = Wpn.Unpack(p, owner); if (w.D.mesh != null) { mf.sharedMesh = Res.Mesh(w.D.mesh); mr.sharedMaterial = w.D.Mat; } show = 0; }
         public static Quaternion Aim(Quaternion hand, WK k, float side) => k == WK.Shield ? hand * Quaternion.FromToRotation(Vector3.up, Vector3.right * side) : hand * Quaternion.Euler(-Save.D.weaponPitch, 0, 0);
         public static Vector3 At(Vector3 hand, Quaternion rot, WK k, float side) => k == WK.Shield ? hand + rot * new Vector3(side * .06f, 0, .02f) : hand + rot * new Vector3(0, .005f, .0f);
         public void Pose(Vector3 hand, Quaternion rot, float side, bool drawn, float size, float dt)
@@ -23,6 +23,8 @@ namespace BB
         public static readonly List<Player> All = new List<Player>(); public static Player Me;
         public static Player Get(int id) { foreach (var p in All) if (p.id == id) return p; return null; }
         public int id, fur, hat, level = 1; public string name, uid = ""; public readonly int[] worn = new int[4]; public bool local, down; public float hp = 100, maxHp = 100, invul, iceReady, novaReady, downAt, reviveT, lastSeen, hurtAt = -9, regenAt; public Baboon body;
+        /// <summary>Whether this player is the owner of the game: checked by us, and for other guests also confirmed by the host.</summary>
+        public bool owner => !local && proven && (sure || Net.IsHost || id == 0); public bool proven, sure, crowned = true, knows, greeted; public byte[] ask; public float askAt, iceTill; Transform crown;
         public Vector3 head, vel; public Quaternion headRot = Quaternion.identity; public readonly Vector3[] hand = new Vector3[2]; public readonly Quaternion[] handRot = { Quaternion.identity, Quaternion.identity }; public readonly int[] pack = { 0, 1 }; public readonly bool[] drawn = new bool[2]; readonly float[] grip = new float[2], trig = new float[2];
         struct Pose { public float t; public Vector3 h, a, b; public Quaternion hr, ar, br; } readonly Pose[] past = new Pose[12]; int pasts, lastMs; float stamp, shift, late, gap, delay; public string Lag => "delay " + (delay * 1000).ToString("0") + " ms, uneven " + (late * 1000).ToString("0") + " ms, every " + (gap * 1000).ToString("0") + " ms"; readonly WeaponView[] view = new WeaponView[2]; TMPro.TextMeshPro tag; Transform root; bool got; public Transform shadow;
         public Vector3 Chest => head + Vector3.down * .24f; public Vector3 Feet => local ? Rig.I.Feet : head + Vector3.down * .64f; public bool Alive => !down;
@@ -61,9 +63,10 @@ namespace BB
         public void Late(float dt)
         {
             if (!local && !got) return; bool vis = !(local && (Tests.hideMe || Inp.away)); body.Show(vis); if (!vis) { foreach (var v in view) if (v.t.gameObject.activeSelf) v.t.gameObject.SetActive(false); shadow.gameObject.SetActive(false); return; } Vector4 F(int i) => new Vector4(Mathf.Max(grip[i], drawn[i] ? 1 : 0) * .9f, Mathf.Max(trig[i], drawn[i] ? .8f : grip[i] * .85f), Mathf.Max(grip[i], drawn[i] ? 1 : 0), 0);
-            body.Pose(head, down && !local ? headRot * Quaternion.Euler(0, 0, 60) : headRot, hand[0], handRot[0], hand[1], handRot[1], F(0), F(1), dt); float size = local ? Arms.Size : 1; for (int i = 0; i < 2; i++) { view[i].Set(pack[i]); view[i].Pose(hand[i], handRot[i], i == 0 ? -1 : 1, drawn[i] && !down, size, dt); }
+            body.Pose(head, down && !local ? headRot * Quaternion.Euler(0, 0, 60) : headRot, hand[0], handRot[0], hand[1], handRot[1], F(0), F(1), dt); float size = local ? Arms.Size : 1; for (int i = 0; i < 2; i++) { view[i].Set(pack[i], local ? Owner.Is : owner); view[i].Pose(hand[i], handRot[i], i == 0 ? -1 : 1, drawn[i] && !down, size, dt); }
             float gy = World.GroundY(head); float h = head.y - gy; shadow.position = new Vector3(head.x, gy + .03f, head.z) - Flat(headRot) * .06f; float sz = .62f + h * .12f; shadow.localScale = new Vector3(sz, 1, sz); shadow.gameObject.SetActive(h < 5 && gy > -1);
-            if (tag) { tag.transform.position = head + Vector3.up * .42f; var d = tag.transform.position - Rig.I.head; if (d.sqrMagnitude > .01f) tag.transform.rotation = Quaternion.LookRotation(d); tag.color = down ? new Color(1, .3f, .25f) : hp < maxHp * .35f ? new Color(1, .7f, .3f) : Color.white; tag.text = down ? name + "\n<size=70%>DOWN! Touch to help" : name + "\n<size=60%><color=#FFD98A>Level " + level + "  " + Hero.Title(level); }
+            if (tag) { tag.transform.position = head + Vector3.up * .42f; var d = tag.transform.position - Rig.I.head; if (d.sqrMagnitude > .01f) tag.transform.rotation = Quaternion.LookRotation(d); tag.color = down ? new Color(1, .3f, .25f) : hp < maxHp * .35f ? new Color(1, .7f, .3f) : Color.white; tag.text = down ? name + "\n<size=70%>DOWN! Touch to help" : owner && crowned ? "<color=#FFCB3D>" + name + "</color>\n<size=72%><color=#FF7A4A>THE OWNER</color>" : name + "\n<size=60%><color=#FFD98A>Level " + level + "  " + Hero.Title(level); }
+            if (local) return; bool king = owner && crowned; if (king && !crown) { crown = U.Go("owner crown", root, Res.Mesh("h_crown"), Res.Char("Items")).transform; crown.localScale = Vector3.one * 1.7f; } if (!crown) return; if (crown.gameObject.activeSelf != king) crown.gameObject.SetActive(king); if (!king) return; crown.SetPositionAndRotation(head + Vector3.up * (.66f + .02f * Mathf.Sin(Time.time * 2.2f)), Quaternion.Euler(0, Time.time * 70, 0)); if (dt > 0 && U.P(dt * 5)) Fx.Emit(Fx.T.Star, crown.position + Random.insideUnitSphere * .16f, Vector3.up * .25f, .10f, .6f, new Color(1, .85f, .35f));
         }
         static Vector3 Flat(Quaternion q) => (q * Vector3.forward).Flat().normalized;
         Pose told; int toldMix; float toldAt;
@@ -116,7 +119,7 @@ namespace BB
         void Blocked(int i, Vector3 c, Vector3 n) { Snd.Play("parry", c, .8f, .85f); Fx.Hit(c + n * .05f, n, new Color(1, .85f, .4f), .7f); Inp.Buzz(i, .9f, .1f); Rig.I.Launch(-n.Flat() * 1.6f + Vector3.up * .6f, true); invul = Time.time + .25f; Arms.I.arm[i].Charge(.12f); }
         public bool Hurt(float dmg, Vector3 from, float push = 2.4f, Enemy src = null, bool pierce = false)
         {
-            if (!local || down || Run.phase == Phase.Camp && !Run.sparring || Time.time < invul || Main.cheatGod) return false; if (!pierce && Blocks(from, Chest)) return false;
+            if (!local || down || Run.phase == Phase.Camp && !Run.sparring || Time.time < invul || Main.cheatGod || Owner.God) return false; if (!pierce && Blocks(from, Chest)) return false;
             int ice = BB.Me.L(Bn.IceArmor); if (ice > 0 && Time.time > iceReady) { iceReady = Time.time + 13 - 2 * ice; invul = Time.time + .6f; Fx.Ball(Chest, .8f, new Color(.4f, .8f, 1), .4f); Snd.Play("ice_hit", head, .8f); HUD.Pulse(new Color(.4f, .8f, 1), .5f); Inp.Buzz(0, .5f, .08f); Inp.Buzz(1, .5f, .08f); return false; }
             dmg *= Curse.Dmg * (1 - .1f * BB.Me.L(Bn.ThickSkull)) * (1 - .01f * Wear.S(Gs.Armor)) * (Save.D.easy ? .5f : 1); dmg = Mathf.Max(1, dmg); hp -= dmg; invul = Time.time + .55f; hurtAt = Time.time; Run.stat.taken += dmg; Snd.Play("hurt", head, .8f); HUD.Hurt(from, dmg / maxHp); Inp.Buzz(0, .8f, .12f); Inp.Buzz(1, .8f, .12f);
             if (push > 0 && !Rig.I.frozen) Rig.I.Launch((head - from).Flat().normalized * push + Vector3.up * push * .35f, true);

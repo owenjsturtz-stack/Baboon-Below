@@ -73,7 +73,7 @@ namespace BB
         public static void ToastAll(string title, string sub, float time, Color c) => Net.All(Net.Begin(Ev.Toast).T(title).T(sub).F(time).F(c.r).F(c.g).F(c.b));
         static void Toasts(float dt)
         {
-            bool up = PanelOpen; float y = up ? .69f : .20f; for (int i = toasts.Count - 1; i >= 0; i--) { var m = toasts[i]; m.t += dt; if (m.t > m.life) { U.Kill(m.r.gameObject); toasts.RemoveAt(i); continue; } HUD.Put(m.r, new Vector3(0, y, 1.35f)); float s = Mathf.Max(.01f, U.OutBack(m.t / .22f)) * Mathf.Clamp01((m.life - m.t) / .2f); m.r.localScale = Vector3.one * Mathf.Max(.01f, s) * (up ? .64f : .82f); y += up ? .17f : .22f; }
+            bool up = PanelOpen || Mod.On; float y = PanelOpen ? .69f : up ? .84f : .20f; for (int i = toasts.Count - 1; i >= 0; i--) { var m = toasts[i]; m.t += dt; if (m.t > m.life) { U.Kill(m.r.gameObject); toasts.RemoveAt(i); continue; } HUD.Put(m.r, new Vector3(0, y, 1.35f)); float s = Mathf.Max(.01f, U.OutBack(m.t / .22f)) * Mathf.Clamp01((m.life - m.t) / .2f); m.r.localScale = Vector3.one * Mathf.Max(.01f, s) * (up ? .64f : .82f); y += up ? .17f : .22f; }
         }
         public static void ClearToasts() { foreach (var m in toasts) U.Kill(m.r.gameObject); toasts.Clear(); }
 
@@ -90,7 +90,7 @@ namespace BB
         static void HandUse(int i, bool dead)
         {
             var h = Rig.I.hands[i]; hovB[i] = null; var was = hovT[i]; hovT[i] = null; busy[i] = false; dot[i].gameObject.SetActive(false); line[i].gameObject.SetActive(false); if (dead || Inp.away) return; var tip = h.pos + h.Fwd * .075f; Btn best = null; float bk = 1e9f; float max = panel ? 3 : 1.5f;
-            for (int k = 0; k < btns.Count; k++) { var b = btns[k]; if (!b.Shown || panel && !b.t.IsChildOf(panel)) continue; if (b.Poke(i, tip)) { b.Press(i); busy[i] = true; return; } if (b.hot > .9f && (b.t.position - tip).sqrMagnitude < .2f) busy[i] = true; if (b.Ray(h.pos, h.Fwd, max, out float d) && d < bk) { bk = d; best = b; } }
+            for (int k = 0; k < btns.Count; k++) { var b = btns[k]; if (!b.Shown || panel && !b.t.IsChildOf(panel) || i == 0 && Mod.Held && b.t.IsChildOf(Mod.Held)) continue; if (b.Poke(i, tip)) { b.Press(i); busy[i] = true; return; } if (b.hot > .9f && (b.t.position - tip).sqrMagnitude < .2f) busy[i] = true; if (b.Ray(h.pos, h.Fwd, max, out float d) && d < bk) { bk = d; best = b; } }
             if (panel) { busy[i] = true; }
             if (!panel && holding[i] == 0) { Thing bt = null; float bd = 1e9f; foreach (var q in things) { if (!q.On || q.use == null) continue; float d = Mathf.Min((q.P - h.pos).magnitude, (q.P - tip).magnitude); if (d < q.r + .05f && d < bd) { bd = d; bt = q; } } if (bt != null) { busy[i] = true; if (bt != was) { Inp.Buzz(i, .25f, .03f); Snd.Ui("tick", .25f); } bt.hover = 1; hovT[i] = bt; if (h.gripDown || h.trigDown || bt.touch) bt.use(i); return; } }
             if (best != null) { best.hot = Mathf.Max(best.hot, .8f); hovB[i] = best; busy[i] = true; var p = h.pos + h.Fwd * bk; dot[i].gameObject.SetActive(true); dot[i].position = p - h.Fwd * .02f; dot[i].rotation = best.t.rotation; line[i].gameObject.SetActive(true); var a = h.pos + h.Fwd * .10f; float l = Mathf.Max(.01f, bk - .10f); line[i].SetPositionAndRotation(a + h.Fwd * l * .5f, Quaternion.LookRotation(h.Fwd)); line[i].localScale = new Vector3(.004f, .004f, l); if (h.trigDown) best.Press(i); }

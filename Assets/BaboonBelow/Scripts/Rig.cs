@@ -121,7 +121,7 @@ namespace BB
             headRot = root.rotation * Inp.headRot; var phys = root.TransformPoint(Inp.headPos); var headD = phys - head; if (headD.sqrMagnitude > 1) { headD = Vector3.zero; root.position += head - phys; phys = head; } headL = Inp.headPos;
             foreach (var h in hands) { h.Read(h.i == 0 ? Inp.L : Inp.R, dt, root.rotation, vel); h.was = h.touch; FreeHand(h); }
             // walking stick
-            var st = Save.D.leftHanded ? Inp.R.stick : Inp.L.stick; if (!Save.D.stickMove && Inp.mode == Inp.Mode.XR) st = Vector2.zero; var wish = Quaternion.Euler(0, Yaw, 0) * new Vector3(st.x, 0, st.y); if (wish.sqrMagnitude > 1) wish.Normalize(); if (wish.magnitude < .18f) wish = Vector3.zero; if (frozen) wish = Vector3.zero; wish *= 3.3f * speedMul * (Webbed ? .4f : 1); if (Webbed) foreach (var h in hands) if (h.Speed > 2.6f) webUntil -= dt * 1.6f; bool walk = wish.sqrMagnitude > .1f, free = Time.time < freeUntil;
+            var st = Save.D.leftHanded ? Inp.R.stick : Inp.L.stick; if (!Save.D.stickMove && Inp.mode == Inp.Mode.XR) st = Vector2.zero; var wish = Quaternion.Euler(0, Yaw, 0) * new Vector3(st.x, 0, st.y); if (wish.sqrMagnitude > 1) wish.Normalize(); if (wish.magnitude < .18f) wish = Vector3.zero; if (frozen) wish = Vector3.zero; wish *= 3.3f * speedMul * Owner.Fast * (Webbed ? .4f : 1); if (Webbed) foreach (var h in hands) if (h.Speed > 2.6f) webUntil -= dt * 1.6f; bool walk = wish.sqrMagnitude > .1f, free = Time.time < freeUntil;
             // hands: whatever a hand cannot move through pushes the body the other way
             var disp = Vector3.zero; int n = 0; bool climbAny = false;
             foreach (var h in hands)
@@ -135,12 +135,12 @@ namespace BB
             if (n == 2 || n == 1 && hands[0].was && hands[1].was) disp *= .5f; disp = Vector3.ClampMagnitude(disp, 14 * dt + .02f); // a controller that jumps because it lost tracking must not throw you across the room
             bool hold = n > 0 && !walk && !free && !frozen || climbAny; anchored = hold;
             // jump
-            bool jb = Inp.R.a && !frozen; coyote = grounded || n > 0 ? .13f : coyote - dt; if (jb && !jumpWas && coyote > 0) { vel = new Vector3(vel.x * .9f + wish.x * .25f, 4.7f * Mathf.Sqrt(Push), vel.z * .9f + wish.z * .25f); freeUntil = Time.time + .16f; coyote = -1; hold = false; grounded = false; onJump?.Invoke(); } jumpWas = jb;
+            bool jb = Inp.R.a && !frozen, fly = Owner.Fly && !frozen; if (fly && jb) { hold = false; anchored = climbAny; hold = climbAny; grounded = false; freeUntil = Time.time + .05f; vel = Vector3.MoveTowards(vel, headRot * Vector3.forward * (Owner.fast ? 13 : 8.5f), 38 * dt); jumpWas = true; coyote = -1; } coyote = grounded || n > 0 ? .13f : coyote - dt; if (jb && !jumpWas && coyote > 0) { vel = new Vector3(vel.x * .9f + wish.x * .25f, 4.7f * Mathf.Sqrt(Push), vel.z * .9f + wish.z * .25f); freeUntil = Time.time + .16f; coyote = -1; hold = false; grounded = false; onJump?.Invoke(); } jumpWas = jb;
             // falling and walking
             if (!hold)
             {
                 if (grounded && vel.y <= .01f) { var f = vel.Flat(); f = walk ? Vector3.MoveTowards(f, wish, 26 * dt) : f * Mathf.Exp(-dt * 6.5f); vel = new Vector3(f.x, -.4f, f.z); }
-                else { vel.y -= Gravity * gravMul * dt; if (walk) { var f = vel.Flat(); var t = Vector3.MoveTowards(f, wish, 7 * dt); if (t.magnitude <= Mathf.Max(f.magnitude, wish.magnitude) + .01f) f = t; vel = new Vector3(f.x, vel.y, f.z); } }
+                else { if (fly) { if (!jb) vel = Vector3.MoveTowards(vel, new Vector3(0, -.25f, 0), 9 * dt); } else vel.y -= Gravity * gravMul * Owner.Grav * dt; if (walk) { var f = vel.Flat(); var t = Vector3.MoveTowards(f, wish, 7 * dt); if (t.magnitude <= Mathf.Max(f.magnitude, wish.magnitude) + .01f) f = t; vel = new Vector3(f.x, vel.y, f.z); } }
                 vel = Vector3.ClampMagnitude(vel, 16);
             }
             float fall = -vel.y; bool wasG = grounded || wasHold; wasHold = hold;

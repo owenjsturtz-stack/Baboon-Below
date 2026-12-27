@@ -272,7 +272,7 @@ namespace BB
         /// <summary>Somewhere no player should ever be, for example behind a wall.</summary>
         public static bool Lost(Vector3 p)
         {
-            if (Run.phase == Phase.Camp) return Mathf.Abs(p.x) > 13.6f || p.z < -11.8f || p.z > 16 || p.y < -1.5f || p.y > 12; if (Run.phase != Phase.Dungeon || !ready || rooms.Count == 0) return false; if (p.y > 9) return true; foreach (var q in rooms) if (q.In(p, -.75f)) return false; foreach (var l in links) if (l.In(p, .75f)) return false; return true;
+            if (Run.phase == Phase.Camp) return !OwnerRoom.In(p) && (Mathf.Abs(p.x) > 13.6f || p.z < -11.8f || p.z > 16 || p.y < -1.5f || p.y > 12); if (Run.phase != Phase.Dungeon || !ready || rooms.Count == 0) return false; if (p.y > 9) return true; foreach (var q in rooms) if (q.In(p, -.75f)) return false; foreach (var l in links) if (l.In(p, .75f)) return false; return true;
         }
         static Room Inside(Vector3 p, float inset) { foreach (var q in rooms) if (q.In(p, inset)) return q; return null; }
         public static float GroundY(Vector3 p) { var q = Inside(p, 0); if (q == null || q.nav == null) return 0; int n = q.Nav(p); if (n == 2 && p.y > .9f) return 1.2f; if (n == 3) return -4; return 0; }

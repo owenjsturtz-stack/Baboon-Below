@@ -8,9 +8,9 @@ namespace BB
     public static class K
     {
         /// <summary>Only games that speak the same language can play together. This changes when the messages between headsets change.</summary>
-        public const string Version = "1.1.0";
+        public const string Version = "1.2.0";
         /// <summary>The version players see, and the number that has to go up with every new file for the store.</summary>
-        public const string Release = "1.1.1"; public const int Build = 3;
+        public const string Release = "1.2.0"; public const int Build = 4;
         public const int World = 8, Barrier = 9, Climb = 10;
         public const int Solid = 1 << World | 1 << Barrier, HandMask = Solid | 1 << Climb, Sight = 1 << World;
         public const float Tile = 2f, Grid = 26f, WallH = 4.4f;
@@ -80,7 +80,7 @@ namespace BB
         public static void Init()
         {
             meshes.Clear(); tex.Clear(); clips.Clear(); shaders.Clear(); mats.Clear();
-            foreach (var kit in new[] { "Items", "Props", "Hall", "Gear", "Machine" }) foreach (var m in Resources.LoadAll<Mesh>("Models/" + kit)) meshes[m.name] = m; foreach (var c in Resources.LoadAll<AudioClip>("Audio")) clips[c.name] = c;
+            foreach (var kit in new[] { "Items", "Props", "Hall", "Gear", "Machine", "Owner" }) foreach (var m in Resources.LoadAll<Mesh>("Models/" + kit)) meshes[m.name] = m; foreach (var c in Resources.LoadAll<AudioClip>("Audio")) clips[c.name] = c;
             font = Resources.Load<TMPro.TMP_FontAsset>("Fonts/Bangers"); if (!font) font = TMPro.TMP_Settings.defaultFontAsset; else { fontOut = Resources.Load<Material>("Fonts/Bangers Outline"); fontOver = Resources.Load<Material>("Fonts/Bangers Over"); }
         }
         public static Mesh Mesh(string n) { if (!meshes.TryGetValue(n, out var m)) { Debug.LogError("Missing model " + n); meshes[n] = m = Shapes.Cube; } return m; }
@@ -214,7 +214,7 @@ namespace BB
     public static class Save
     {
         public static SaveData D = new SaveData();
-        static string Dir => string.IsNullOrEmpty(overrideDir) ? Application.persistentDataPath : overrideDir;
+        static string Dir => string.IsNullOrEmpty(overrideDir) ? Application.persistentDataPath : overrideDir; public static string Folder => Dir;
         public static string overrideDir; static float dirtyAt = -1;
         static string Path => System.IO.Path.Combine(Dir, "baboon_save.json");
         public static void Load()

@@ -13,7 +13,7 @@ namespace BB
     /// directly. For everybody else, Unity's Lobby service knows which game belongs to a code, and Unity's Relay passes
     /// the messages on. As long as you play alone, nothing goes to the internet.
     /// </summary>
-    public static class Party
+    public static partial class Party
     {
         public enum Mode { Alone, Public, Code }
         /// <summary>A public game on the list.</summary>
@@ -38,19 +38,19 @@ namespace BB
         /// <summary>Single player: nobody can join.</summary>
         public static void Alone(string why = "You are playing alone now") { bool was = Net.Online; job++; Out(); if (was) { Net.Stop(); Main.LeftGame(why); } busy = false; say = ""; Ping(); }
         /// <summary>Goes to the game with this code. If there is none yet, you open it.</summary>
-        public static void Go(string c) { c = Norm(c); if (Net.Online && c == code) return; if (c.Length < Min) { say = "A code needs at least " + Min + " letters or numbers"; Ping(); return; } if (Words.Bad(c)) { say = "Please choose a different code"; Ping(); return; } Save.D.myCode = c; Save.Dirty(); Begin("You left the game"); Run_(Enter(c, Mode.Code, job)); }
+        public static void Go(string c) { c = Norm(c); if (Net.Online && c == code || Bans.Stop()) return; if (c.Length < Min) { say = "A code needs at least " + Min + " letters or numbers"; Ping(); return; } if (Words.Bad(c)) { say = "Please choose a different code"; Ping(); return; } Save.D.myCode = c; Save.Dirty(); Begin("You left the game"); Run_(Enter(c, Mode.Code, job)); }
         /// <summary>Joins any public game. If there is none, you open one with a random code.</summary>
-        public static void Any() { if (Social.Hidden || !Allowed) return; Begin("You left the game"); Run_(Quick(job)); }
+        public static void Any() { if (Social.Hidden || !Allowed || Bans.Stop()) return; Begin("You left the game"); Run_(Quick(job)); }
         /// <summary>Opens a new public game.</summary>
-        public static void New() { if (Social.Hidden || !Allowed) return; Begin("You left the game"); Run_(Open(Words.Random(), Mode.Public, job)); }
+        public static void New() { if (Social.Hidden || !Allowed || Bans.Stop()) return; Begin("You left the game"); Run_(Open(Words.Random(), Mode.Public, job)); }
         /// <summary>Opens a game with a random code, for example because you invited a friend. Players on your Wi-Fi can come in at once.</summary>
-        public static void Quietly() { if (Net.role != Net.Role.Solo) return; job++; Out(); Run_(Open(Words.Random(), Mode.Code, job)); }
+        public static void Quietly() { if (Net.role != Net.Role.Solo || Bans.Stop()) return; job++; Out(); Run_(Open(Words.Random(), Mode.Code, job)); }
         /// <summary>Visits somebody on the same Wi-Fi without knowing the code.</summary>
-        public static void Visit(string ip) { Begin("You left the game"); Run_(Visit_(ip, job)); }
+        public static void Visit(string ip) { if (Bans.Stop()) return; Begin("You left the game"); Run_(Visit_(ip, job)); }
         static IEnumerator Visit_(string ip, int j) { say = "Joining..."; Ping(); yield return Home(j); if (j != job) yield break; Net.Join(ip); yield return Wait(j); if (j == job && Net.role != Net.Role.Client) Fail(refused ?? "No answer. Is your friend still there?"); }
         /// <summary>What headsets on the same Wi-Fi hear about our code. They can only recognise it, not read it.</summary>
         public static string Tag => mode == Mode.Alone || code == "" ? "" : Key(code);
-        public static void Join(Game g) { if (Social.Hidden) return; Begin("You left the game"); Run_(Enter(g.code, Mode.Public, job)); }
+        public static void Join(Game g) { if (Social.Hidden || Bans.Stop()) return; Begin("You left the game"); Run_(Enter(g.code, Mode.Public, job)); }
         static void Begin(string why) { job++; Out(); if (Net.Online) { Net.Stop(); Main.LeftGame(why); } busy = true; refused = null; say = ""; Ping(); }
         static void Run_(IEnumerator e) { if (Main.I) Main.I.StartCoroutine(e); }
         /// <summary>We are not in a shared game any more. A game we opened gets crossed off the list.</summary>
@@ -91,7 +91,7 @@ namespace BB
         static IEnumerator Into(Game g, string c, int j)
         {
             if (g.players >= K.MaxPlayers) { refused = "That game is full"; yield break; } var r = new Reply(); yield return Call("POST", Lob + g.id + "/join", "{}", r); if (r.Ok) Run_(Forget(g.id)); if (j != job) yield break; if (!r.Ok) { if (r.code == 403) refused = "That game is full"; yield break; }
-            yield return Call("POST", Rly + "join", "{\"joinCode\":\"" + From<Entry>(r.text).data.r.value + "\"}", r); if (j != job) yield break; if (!r.Ok) { dead[g.id] = Now + 45; yield break; }
+            into = From<Entry>(r.text).data.r.value; yield return Call("POST", Rly + "join", "{\"joinCode\":\"" + into + "\"}", r); if (j != job) yield break; if (!r.Ok) { dead[g.id] = Now + 45; yield break; }
             RelayServerData to; try { to = Way(From<Answer>(r.text).data.allocation, true); } catch (Exception e) { Debug.LogException(e); yield break; }
             Net.Join(to, c); yield return Wait(j); if (j == job && !In && refused == null) dead[g.id] = Now + 45;
         }
@@ -178,7 +178,7 @@ namespace BB
 
         // ---------- talking to the services
         const string NoNet = "No internet connection";
-        sealed class Reply { public long code; public string text = ""; public bool Ok => code >= 200 && code < 300; public string Why => code == 0 ? NoNet : code < 0 ? "Online play is switched off. You can change that under PRIVACY" : code == 429 ? "Too many tries. Wait a moment" : "The online service does not answer right now"; }
+        sealed class Reply { public long code; public string text = ""; public bool Ok => code >= 200 && code < 300; public string Why => code == 0 ? NoNet : code == -2 ? "You are banned from online games" : code < 0 ? "Online play is switched off. You can change that under PRIVACY" : code == 429 ? "Too many tries. Wait a moment" : "The online service does not answer right now"; }
         [Serializable] class Val { public string value = ""; }
         [Serializable] class Bag { public Val code = new Val(), n = new Val(), w = new Val(), r = new Val(); }
         [Serializable] class Entry { public string id = "", hostId = "", created = ""; public Bag data = new Bag(); }
@@ -203,8 +203,8 @@ namespace BB
             if (known && Now > tokenTill) { var s = new Reply(); yield return SignIn(s); if (!s.Ok) { r.code = s.code; r.text = s.text; yield break; } }
             for (int i = 0; i < 2; i++)
             {
-                using (var q = Ask(verb, url, body, known, 8)) { yield return q.SendWebRequest(); r.code = q.result == UnityWebRequest.Result.ConnectionError ? 0 : q.responseCode; r.text = q.downloadHandler.text ?? ""; }
-                if (Main.testing) Tests.Say("WEB " + verb + " " + url.Replace(Auth, "auth/").Replace(Rly, "relay/").Replace(Lob, "lobby/") + " " + r.code + (r.Ok ? "" : " " + r.text)); if (r.code == 401 && known && !signing && i == 0) { token = ""; var s = new Reply(); yield return SignIn(s); if (!s.Ok) yield break; continue; } if (r.code != 429 && r.code < 500) yield break; yield return new WaitForSecondsRealtime(1.6f);
+                using (var q = Ask(verb, url, body, known, 8)) { yield return q.SendWebRequest(); r.code = q.result == UnityWebRequest.Result.ConnectionError ? 0 : q.responseCode; r.text = q.downloadHandler.text ?? ""; if (r.Ok) Bans.Clock(q.GetResponseHeader("Date")); }
+                if (Main.testing) Tests.Say("WEB " + verb + " " + url.Replace(Auth, "auth/").Replace(Rly, "relay/").Replace(Lob, "lobby/").Replace(Cloud + Project + "/players/" + Owner.Board, "shelf") + " " + r.code + (r.Ok ? "" : " " + r.text)); if (r.code == 401 && known && !signing && i == 0) { token = ""; var s = new Reply(); yield return SignIn(s); if (!s.Ok) yield break; continue; } if (r.code != 429 && r.code < 500) yield break; yield return new WaitForSecondsRealtime(1.6f);
             }
         }
         /// <summary>Every headset gets a number from Unity, without any name or account. Without a number there is no online play.</summary>
@@ -214,9 +214,9 @@ namespace BB
         }
         static IEnumerator SignIn_(Reply r)
         {
-            if (!Allowed) { r.code = -1; yield break; } if (token != "" && Now < tokenTill) { r.code = 200; yield break; } if (Project == "") { r.code = 404; yield break; }
+            if (!Allowed) { r.code = -1; yield break; } if (token != "" && Now < tokenTill) { if (!Bans.Fresh) yield return Bans.Look(); r.code = Bans.Mine != null ? -2 : 200; yield break; } if (Project == "") { r.code = 404; yield break; }
             r.code = 401; if (!string.IsNullOrEmpty(Save.D.online)) yield return Call("POST", Auth + "authentication/session-token", "{\"sessionToken\":\"" + Save.D.online + "\"}", r, false); if (!r.Ok && (r.code == 401 || r.code == 403 || r.code == 404 || r.code == 400)) yield return Call("POST", Auth + "authentication/anonymous", "{}", r, false); if (!r.Ok) yield break;
-            var s = From<Session>(r.text); token = s.idToken; my = s.userId; tokenTill = Now + Mathf.Max(60, s.expiresIn - 300); if (s.sessionToken != "" && s.sessionToken != Save.D.online) { Save.D.online = s.sessionToken; Save.Dirty(); } if (token == "") { r.code = 404; yield break; }
+            var s = From<Session>(r.text); token = s.idToken; my = s.userId; tokenTill = Now + Mathf.Max(60, s.expiresIn - 300); if (s.sessionToken != "" && s.sessionToken != Save.D.online) { Save.D.online = s.sessionToken; Save.Dirty(); } if (token == "") { r.code = 404; yield break; } if (!Bans.Fresh) yield return Bans.Look(); if (Bans.Mine != null) { r.code = -2; yield break; }
             // games of ours that are still on the list from last time, for example because the headset was switched off
             if (!swept) { swept = true; var h = new Reply(); yield return Call("GET", Lob + "hosted", null, h); if (h.Ok) foreach (var id in Ids(h.text)) if (id != lobby) yield return Call("DELETE", Lob + id, null, new Reply()); }
         }

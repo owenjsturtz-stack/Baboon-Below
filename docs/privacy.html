@@ -25,6 +25,7 @@
 <li>A random player number, so that friends find you again.</li>
 <li>Your progress, your looks and your settings.</li>
 <li>The last game code you typed and, if you have played online, the key that belongs to your online number (see below).</li>
+<li>If you have played online, a copy of the ban list (see below).</li>
 <li>Your friends, open friend requests, players you blocked, and the last 12 players you played with. For each of them: player name, player number, level, looks, best floor, wins and when you last saw them.</li>
 </ul>
 <p>The game needs this so you can go on where you stopped and find your friends again. We can't see any of it.</p>
@@ -35,14 +36,24 @@
 <p><strong>Public games.</strong> A public game appears in a list with its code, the number of players and the floor they are on. Anyone who has Baboon Below can join it. A game with your own code is not on that list, but anyone who types the same code gets in, so choose one that strangers can't guess.</p>
 
 <h2>What happens when you play online</h2>
-<p>You play online when you choose a public game or your own code and answer the game's question with "YES, PLAY ONLINE". You can switch it off again at any time on the friends board, under PRIVACY. Online play uses three services of the company Unity:</p>
+<p>You play online when you choose a public game or your own code and answer the game's question with "YES, PLAY ONLINE". You can switch it off again at any time on the friends board, under PRIVACY. Online play uses four services of the company Unity:</p>
 <ul>
 <li><strong>Signing in.</strong> Your headset gets a random number, without a name or an e-mail address. Unity keeps this number until you delete it.</li>
 <li><strong>Finding games.</strong> While a game is open, Unity's servers remember its code, how many people are in it, which floor they are on and the number of the player who opened it. Codes you made up yourself are scrambled before they are sent.</li>
 <li><strong>Playing.</strong> The messages between the headsets travel through Unity's servers over an encrypted connection. That is why players in an online game can't see each other's internet address.</li>
+<li><strong>The ban list.</strong> Your headset reads it from Unity's servers now and then. It sends nothing about you for that except your online number and your internet address.</li>
 </ul>
 <p>To do this, Unity's servers need your internet address (IP address) and your online number. According to <a href="https://docs.unity.com/en-us/mps-sdk/privacy/privacy-overview-mps-sdk">Unity's documentation</a>, the service that passes on the messages keeps both for 30 days, and the service that finds games keeps the number in its logs for up to 30 days. Unity handles this data for us, only so that online play works. You can read more in <a href="https://unity.com/legal/game-player-and-app-user-privacy-policy">Unity's privacy policy</a>.</p>
 <p>We use this data for nothing else. We don't look at who plays with whom.</p>
+
+<h2 id="owner">The owner of the game, and bans</h2>
+<p>Baboon Below has one owner, the person who made it. When the owner is in your game, your headset checks that it is really them and tells you. The owner can ban players who are mean or cheat. A banned player can still play alone, but not with others, until the ban is over.</p>
+<ul>
+<li><strong>The ban list</strong> lies on Unity's servers, and every copy of Baboon Below can read it, because every game has to know who may not come in. For each banned player it holds a scrambled player number, a scrambled device number, the reason, and when the ban starts and ends. The player's name is in there too, but locked so that only the owner can read it. About three months after a ban is over, the entry is removed the next time the owner changes the list.</li>
+<li><strong>The device number.</strong> When the owner is in your game, your headset or PC sends them a scrambled number of the device, so that a ban still counts after somebody installs the game again. Nobody can turn it back into the real number. Only the owner gets it, and it goes on the list only if you are banned.</li>
+<li><strong>The owner's own device</strong> remembers the last 60 players the owner played with: name, player number, scrambled device number and when they met. That way the owner can still ban somebody who has already left.</li>
+</ul>
+<p>Deleting your online number does not end a ban. If you think a ban is a mistake, or you want your entry removed from the owner's device, write to us (see the end of this page).</p>
 
 <h2>What the game never uses</h2>
 <p>Microphone, cameras, eye tracking, location, contacts and photos. There is no voice chat and there are no purchases in the game.</p>

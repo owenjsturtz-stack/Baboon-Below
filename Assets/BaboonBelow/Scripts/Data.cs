@@ -9,9 +9,9 @@ namespace BB
 
     public sealed class WeaponDef
     {
-        public WK k; public string name, mesh, special, what; public float dmg, tip, from, rad, wide, knock = 1, crit = .05f, min = 1.7f, cd = .26f, cost = 1, regen; public int price; public bool free; public Color col;
+        public WK k; public string name, mesh, special, what; public float dmg, tip, from, rad, wide, knock = 1, crit = .05f, min = 1.7f, cd = .26f, cost = 1, regen; public int price; public bool free; public Color col; public string set;
         public bool Caster => regen > 0; /// <summary>The newest weapons are painted on the armor picture.</summary>
-        public Material Mat => Res.Char(k >= WK.Scythe ? "Gear" : "Items");
+        public Material Mat => Res.Char(set ?? (k >= WK.Scythe ? "Gear" : "Items"));
         public static readonly WeaponDef[] All = {
             new WeaponDef { k = WK.Fist, name = "Bare Knuckles", dmg = 11, tip = .05f, from = 0, rad = .115f, knock = 1.05f, min = 1.35f, cd = .2f, special = "Power Punch", what = "Your next punch hits like a train", col = new Color(1,.85f,.6f), free = true },
             new WeaponDef { k = WK.Club, name = "Spiky Club", mesh = "w_club", dmg = 17, tip = .56f, from = .16f, rad = .11f, knock = 1.5f, special = "Ground Pound", what = "Smash the floor and knock everyone away", col = new Color(.9f,.6f,.35f), free = true },
@@ -36,13 +36,14 @@ namespace BB
     {
         public WK k; public int rar, lvl; public Aff aff;
         public Wpn(WK k, int rar = 0, int lvl = 0, Aff aff = Aff.None) { this.k = k; this.rar = rar; this.lvl = lvl; this.aff = aff; }
-        public WeaponDef D => WeaponDef.All[(int)k];
+        /// <summary>A hammer of the sixth kind is the ban hammer. Only the owner can have it.</summary>
+        public WeaponDef D => rar == 5 && k == WK.Hammer ? BanHammer.Def : WeaponDef.All[(int)k];
         public int Pack => (int)k | rar << 4 | lvl << 7 | (int)aff << 11;
-        public static Wpn Unpack(int v) => new Wpn((WK)(v & 15), Mathf.Min(4, v >> 4 & 7), v >> 7 & 15, (Aff)(v >> 11 & 255));
-        public static readonly string[] RarName = { "Common", "Uncommon", "Rare", "Epic", "Legendary" };
-        public static readonly Color[] RarCol = { new Color(.82f,.82f,.80f), new Color(.45f,.95f,.40f), new Color(.35f,.70f,1f), new Color(.80f,.45f,1f), new Color(1f,.70f,.20f) };
+        public static Wpn Unpack(int v, bool owner = false) => new Wpn((WK)(v & 15), Mathf.Min(owner && (v & 15) == (int)WK.Hammer ? 5 : 4, v >> 4 & 7), v >> 7 & 15, (Aff)(v >> 11 & 255));
+        public static readonly string[] RarName = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Only for the owner" };
+        public static readonly Color[] RarCol = { new Color(.82f,.82f,.80f), new Color(.45f,.95f,.40f), new Color(.35f,.70f,1f), new Color(.80f,.45f,1f), new Color(1f,.70f,.20f), new Color(1f,.45f,.25f) };
         public Color Col => RarCol[rar];
-        public float Dmg => D.dmg * (1 + .17f * rar + .14f * lvl);
+        public float Dmg => D.dmg * (1 + .17f * Mathf.Min(rar, 4) + .14f * lvl);
         public string Name { get { string s = D.name; if (lvl > 0) s += " +" + lvl; return s; } }
         public static readonly Aff[] AffAll = { Aff.Burning, Aff.Freezing, Aff.Shocking, Aff.Vampiric, Aff.Keen, Aff.Heavy, Aff.Swift, Aff.Lucky };
         public static string AffText(Aff a) => a switch { Aff.Burning => "Burning: sets enemies on fire", Aff.Freezing => "Freezing: slows, then freezes", Aff.Shocking => "Shocking: zaps a second enemy", Aff.Vampiric => "Vampiric: heals you on kills", Aff.Keen => "Keen: +15% crit chance", Aff.Heavy => "Heavy: +60% knockback", Aff.Swift => "Swift: special charges faster", Aff.Lucky => "Lucky: enemies drop more bananas", _ => "" };
@@ -125,7 +126,7 @@ namespace BB
         /// <summary>All damage bonuses that do not depend on the target.</summary>
         public static float DmgMul(bool melee)
         {
-            float m = 1 + .05f * Up(Upg.Arms) + Hero.Dmg + .01f * Wear.S(melee ? Gs.Melee : Gs.Power); if (melee) m += .15f * L(Bn.HeavyHands) + .08f * L(Bn.GiantGrip); float t = Time.time; if (t < hotUntil) m += .25f * L(Bn.HotTemper); if (t < cryUntil) m += cryAmt; var p = Player.Me; if (p != null && p.hp < p.maxHp * .4f) m += .3f * L(Bn.Berserk); if (Rig.I.airTime > .35f) m += .35f * L(Bn.DeathFromAbove); return m;
+            float m = 1 + .05f * Up(Upg.Arms) + Hero.Dmg + .01f * Wear.S(melee ? Gs.Melee : Gs.Power); if (melee) m += .15f * L(Bn.HeavyHands) + .08f * L(Bn.GiantGrip); float t = Time.time; if (t < hotUntil) m += .25f * L(Bn.HotTemper); if (t < cryUntil) m += cryAmt; var p = Player.Me; if (p != null && p.hp < p.maxHp * .4f) m += .3f * L(Bn.Berserk); if (Rig.I.airTime > .35f) m += .35f * L(Bn.DeathFromAbove); return m * Owner.Strong;
         }
         public static void AddBoon(Bn b, int n) { int i = (int)b; int o = boon[i]; boon[i] = Mathf.Min(BoonDef.All[i].max, boon[i] + n); if (!order.Contains(i)) order.Add(i); if (!Save.D.seenBoons.Contains(i)) { Save.D.seenBoons.Add(i); Save.Dirty(); } var p = Player.Me; if (b == Bn.BigBanana && p != null) { int d = 20 * (boon[i] - o); p.maxHp = MaxHp; p.Heal(d + 10); } }
     }

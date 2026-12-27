@@ -14,7 +14,7 @@ namespace BB
     /// <summary>Everything that can happen in a game and that all headsets must agree on.</summary>
     public enum Ev : byte
     {
-        Hello, Welcome, Bye, Pose, Snap, Info, Spawn, State, Hit, Hurt, Die, Shot, Turn, ShotEnd, RunStart, Floor, RoomEnter, RoomStart, RoomClear, RunEnd, Camp, Hold, Drop, Down, Up, Cry, Slam, Break, Door, Zap, Depart, Effect, Orbs, Chest, Boss, Status, Kick, Banana, Toast, Act, Mail
+        Hello, Welcome, Bye, Pose, Snap, Info, Spawn, State, Hit, Hurt, Die, Shot, Turn, ShotEnd, RunStart, Floor, RoomEnter, RoomStart, RoomClear, RunEnd, Camp, Hold, Drop, Down, Up, Cry, Slam, Break, Door, Zap, Depart, Effect, Orbs, Chest, Boss, Status, Kick, Banana, Toast, Act, Mail, Own
     }
 
     /// <summary>A small box of bytes for messages.</summary>
@@ -46,6 +46,7 @@ namespace BB
         public Quaternion Rot() { float x = S() / 32000f, y = S() / 32000f, z = S() / 32000f; return new Quaternion(x, y, z, Mathf.Sqrt(Mathf.Max(0, 1 - x * x - y * y - z * z))).normalized; }
         public string T() { int k = B(); if (r + k > n) k = Math.Max(0, n - r); var s = Encoding.UTF8.GetString(d, r, k); r += k; return s; }
         public void Raw(byte[] s, int o, int k) { Room(k); Array.Copy(s, o, d, n, k); n += k; }
+        public byte[] Cut(int k) { k = Mathf.Clamp(k, 0, n - r); var s = new byte[k]; Array.Copy(d, r, s, 0, k); r += k; return s; }
         public bool End => r >= n;
     }
 
@@ -63,11 +64,11 @@ namespace BB
         static readonly NetworkDriver[] drv = new NetworkDriver[2]; static readonly NetworkPipeline[] pipe = new NetworkPipeline[2]; static bool Live => drv[0].IsCreated || drv[1].IsCreated; static readonly List<Conn> conns = new List<Conn>(); static readonly Stack<Buf> pool = new Stack<Buf>(); static float offset; static bool offOk; static float joinAt; static byte[] tmp = new byte[8192];
         public static float Clock => role == Role.Client ? Time.time + offset : Time.time;
         public static int bytesOut, bytesIn, packsOut, packsIn, msgs; public static int Peers => conns.Count;
-        /// <summary>Somebody in this game plays over the internet. Then the headsets talk 10 times a second instead of 20 and put everything into one parcel, because the envelope is bigger than what is inside.</summary>
+        /// <summary>Somebody in this game plays over the internet. Then the headsets talk 6 to 8 times a second instead of 20 and put everything into one parcel, because the envelope is bigger than what is inside.</summary>
         public static bool Wide { get { foreach (var c in conns) if (c.d == 1) return true; return false; } }
         /// <summary>True in the frames in which everybody tells where they are.</summary>
         public static bool Beat { get; private set; } public static int beats; static float beatAt;
-        static void Pulse() { float t = Time.unscaledTime, g = Wide ? 1 / 10f : 1 / 20f; Beat = t >= beatAt; if (!Beat) return; beats++; beatAt += g; if (beatAt < t) beatAt = t + g; }
+        static void Pulse() { float t = Time.unscaledTime, g = Wide ? 1f / (10 - Mathf.Clamp(Player.All.Count, 2, 4)) : 1 / 20f; Beat = t >= beatAt; if (!Beat) return; beats++; beatAt += g; if (beatAt < t) beatAt = t + g; }
 
         // ---------- sending
         public static Buf Begin(Ev e) { var b = pool.Count > 0 ? pool.Pop() : new Buf(); b.n = b.r = 0; b.B((int)e).B(me); return b; }
@@ -79,6 +80,10 @@ namespace BB
         /// <summary>Only the headset that hosts.</summary>
         public static void ToHost(Buf b) { if (IsHost) Exec(b, me); else if (conns.Count > 0) Put(conns[0].rel, b, 0); Free(b); }
         public static void ToOne(int id, Buf b) { foreach (var c in conns) if (c.id == id) Put(c.rel, b, 0); Free(b); }
+        /// <summary>To one headset, wherever it is. Guests hand it to the host, who passes it on (only messages about the owner can do that).</summary>
+        public static void To(int id, Buf b) { if (id == me) { Exec(b, me); Free(b); } else if (role == Role.Host) ToOne(id, b); else { if (conns.Count > 0) Put(conns[0].rel, b, 0); Free(b); } }
+        /// <summary>Which door a guest came through: 0 is the Wi-Fi, 1 the internet.</summary>
+        public static int DoorOf(int id) { foreach (var c in conns) if (c.id == id) return c.d; return 0; }
         static void Send(Buf b, bool sure) { if (role == Role.Solo) return; if (role == Role.Client) { if (conns.Count > 0) if (sure) Put(conns[0].rel, b, Pass); else Fresh(conns[0].unr, b, Pass); } else foreach (var c in conns) if (c.id >= 0) { if (sure) Put(c.rel, b, 0); else Fresh(c.unr, b, 0); } }
         static void Put(Buf o, Buf b, byte flag) { if (o.n + b.n > 60000) return; o.S(b.n); int at = o.n; o.Raw(b.d, 0, b.n); o.d[at] |= flag; msgs++; }
         /// <summary>Where somebody is matters only once: if an older message of the same kind has not left yet, this one takes its place.</summary>
@@ -140,7 +145,7 @@ namespace BB
         /// <summary>Nobody needs to send this much. Whoever does wants to break something and has to leave.</summary>
         static bool Flood(Conn c, int len) { if (Time.unscaledTime - c.loadAt > 2) { c.loadAt = Time.unscaledTime; c.load = 0; } c.load += len; if (c.load < 600000) return false; drv[c.d].Disconnect(c.c); Lost(c); return true; }
         /// <summary>What a guest may say. Everything else is up to the host, so nobody can end or break somebody else's game.</summary>
-        static bool Guest(Ev e) => e is Ev.Pose or Ev.Info or Ev.Hit or Ev.Shot or Ev.Turn or Ev.ShotEnd or Ev.RoomEnter or Ev.Hold or Ev.Drop or Ev.Down or Ev.Up or Ev.Cry or Ev.Break or Ev.Door or Ev.Effect or Ev.Orbs or Ev.Act or Ev.Status or Ev.Mail;
+        static bool Guest(Ev e) => e is Ev.Pose or Ev.Info or Ev.Hit or Ev.Shot or Ev.Turn or Ev.ShotEnd or Ev.RoomEnter or Ev.Hold or Ev.Drop or Ev.Down or Ev.Up or Ev.Cry or Ev.Break or Ev.Door or Ev.Effect or Ev.Orbs or Ev.Act or Ev.Status or Ev.Mail or Ev.Own;
         static void Parse(Conn c, Buf p)
         {
             while (p.n - p.r >= 4)
@@ -148,7 +153,7 @@ namespace BB
                 int len = p.S() & 0xFFFF; if (len < 2 || p.r + len > p.n) break; int at = p.r; p.r += len; int from = p.d[at + 1]; bool relay = (p.d[at] & Pass) != 0; var b = pool.Count > 0 ? pool.Pop() : new Buf(); b.n = b.r = 0; b.Raw(p.d, at, len); b.d[0] &= 127;
                 if (role == Role.Host)
                 {
-                    var e = (Ev)b.d[0]; if (e == Ev.Hello) { if (c.id < 0 && c.outAt <= 0) Welcome(c, b); Free(b); continue; } if (c.id < 0) { Free(b); continue; } from = c.id; b.d[1] = (byte)from; if (!Guest(e) || (e == Ev.Info || e == Ev.Down) && (b.n < 3 || b.d[2] != from)) { if (Main.testing) Tests.Say("NOT ALLOWED " + e + " from " + from); Free(b); continue; } bool sure = e != Ev.Pose; if (relay) foreach (var o in conns) if (o != c && o.id >= 0) { if (sure) Put(o.rel, b, 0); else Fresh(o.unr, b, 0); }
+                    var e = (Ev)b.d[0]; if (e == Ev.Hello) { if (c.id < 0 && c.outAt <= 0) Welcome(c, b); Free(b); continue; } if (c.id < 0) { Free(b); continue; } from = c.id; b.d[1] = (byte)from; if (!Guest(e) || (e == Ev.Info || e == Ev.Down) && (b.n < 3 || b.d[2] != from)) { if (Main.testing) Tests.Say("NOT ALLOWED " + e + " from " + from); Free(b); continue; } if (e == Ev.Own) { int to = b.n > 2 ? b.d[2] : 0; relay = to == 255; if (!relay && to != me) { foreach (var o in conns) if (o != c && o.id == to) Put(o.rel, b, 0); Free(b); continue; } } bool sure = e != Ev.Pose; if (relay) foreach (var o in conns) if (o != c && o.id >= 0) { if (sure) Put(o.rel, b, 0); else Fresh(o.unr, b, 0); }
                 }
                 try { Exec(b, from); } catch (Exception x) { Debug.LogException(x); } Free(b); if (!Live || !conns.Contains(c)) return;
             }

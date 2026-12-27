@@ -39,6 +39,14 @@ The big Code Machine in the castle gives you three choices:
 
 You can always see your code over the gate, on the machine and in the menu. The game asks you once before it goes online. Online play is for players aged 13 and older.
 
+### The owner
+
+A baboon with a floating golden crown and THE OWNER under the name is the person who made the game. Your game checks that it is really them. The golden door in the castle leads to the owner's room.
+
+The owner can ban players who are mean or cheat; banned players can still play alone. [How bans work](https://owenjsturtz-stack.github.io/Baboon-Below/privacy.html#owner)
+
+![The owner's room behind the golden door: a throne between coloured windows, piles of gold, a red carpet and the ban hammer stuck in a stone](docs/pictures/owner-room.jpg)
+
 ## Install it on a Quest
 
 1. Turn on Developer Mode for your headset. [Meta explains how](https://developers.meta.com/horizon/documentation/android-apps/enable-developer-mode). Meta asks you to be at least 18 for this, so get a parent to help if you are younger.

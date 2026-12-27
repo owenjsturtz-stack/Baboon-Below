@@ -36,7 +36,7 @@ namespace BB
         /// <summary>Remembers the run at the start of every floor. Only when you play alone.</summary>
         static void Keep()
         {
-            if (Net.Online || floor < 1) return; var r = Save.D.run; r.on = true; r.daily = daily; r.won = won; r.seed = seed; r.realms = first; r.floor = floor; r.curse = curse; r.kills = Me.kills; r.bananas = Me.bananas; r.golden = Me.golden; r.rerolls = Me.rerolls; r.lives = Me.livesUsed; r.wind = Me.secondWind; r.floorsDone = Me.floorsDone; r.time = Net.Clock - startAt; r.hp = Player.Me.hp; r.bonusHp = Me.bonusHp; r.dealt = Me.dealt; r.boon = (int[])Me.boon.Clone(); r.wpn = new[] { Me.wpn[0].Pack, Me.wpn[1].Pack }; r.back = Me.back.Pack; r.order = new List<int>(Me.order); r.stat = JsonUtility.FromJson<RunStat>(JsonUtility.ToJson(stat)); Save.Write();
+            if (Net.Online || floor < 1) return; var r = Save.D.run; r.on = true; r.daily = daily; r.won = won; r.seed = seed; r.realms = first; r.floor = floor; r.curse = curse; r.kills = Me.kills; r.bananas = Me.bananas; r.golden = Me.golden; r.rerolls = Me.rerolls; r.lives = Me.livesUsed; r.wind = Me.secondWind; r.floorsDone = Me.floorsDone; r.time = Net.Clock - startAt; r.hp = Player.Me.hp; r.bonusHp = Me.bonusHp; r.dealt = Me.dealt; r.boon = (int[])Me.boon.Clone(); r.wpn = new[] { BanHammer.Spare(Me.wpn[0].Pack), BanHammer.Spare(Me.wpn[1].Pack) }; r.back = Me.back.Pack; r.order = new List<int>(Me.order); r.stat = JsonUtility.FromJson<RunStat>(JsonUtility.ToJson(stat)); Save.Write();
         }
         /// <summary>Goes on with a run you left earlier, at the start of the floor you were on.</summary>
         public static void Resume()

@@ -10,7 +10,7 @@ namespace BB
         /// <summary>Only games that speak the same language can play together. This changes when the messages between headsets change.</summary>
         public const string Version = "1.1.0";
         /// <summary>The version players see, and the number that has to go up with every new file for the store.</summary>
-        public const string Release = "1.1.0"; public const int Build = 2;
+        public const string Release = "1.1.1"; public const int Build = 3;
         public const int World = 8, Barrier = 9, Climb = 10;
         public const int Solid = 1 << World | 1 << Barrier, HandMask = Solid | 1 << Climb, Sight = 1 << World;
         public const float Tile = 2f, Grid = 26f, WallH = 4.4f;
@@ -201,7 +201,7 @@ namespace BB
         public int startWeapon = 1, fur, hat; public string name = "";
         public bool tutorial;
         // settings
-        public float music = .6f, sfx = 1f, vignette = .5f, armLen = 1.05f, weaponPitch = 45f; public int turn = 1; public int res; public bool stickMove = false, hud = true, leftHanded, toggle, easy, numbers = true, haptics = true;
+        public float music = .6f, sfx = 1f, vignette = .5f, weaponPitch = 45f; public int turn = 1; public int res; public bool stickMove = false, hud = true, leftHanded, toggle, easy, numbers = true, haptics = true;
         public RunSave run = new RunSave();
     }
     /// <summary>People you know. Kept on this headset.</summary>

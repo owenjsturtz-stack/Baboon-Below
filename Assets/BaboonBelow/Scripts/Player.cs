@@ -29,7 +29,7 @@ namespace BB
 
         public static Player Add(int id, bool local)
         {
-            var p = new Player { id = id, local = local }; p.root = new GameObject("Player " + id).transform; p.root.SetParent(Main.I.transform, false); p.body = new Baboon(p.root, local); p.name = "Baboon"; All.Add(p); if (local) Me = p;
+            var p = new Player { id = id, local = local }; p.root = new GameObject("Player " + id).transform; p.root.SetParent(Main.I.transform, false); p.body = new Baboon(p.root, local) { longer = 1.2f, shrug = .08f }; p.name = "Baboon"; All.Add(p); if (local) Me = p;
             for (int i = 0; i < 2; i++) p.view[i] = new WeaponView(p.root); p.shadow = U.Go("shadow", p.root, Shapes.Disc, Blob).transform;
             if (!local) { p.tag = UI.Text(p.root, "", 1.1f, Color.white); p.body.Show(false); } p.maxHp = p.hp = 100; return p;
         }

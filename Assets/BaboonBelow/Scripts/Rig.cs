@@ -28,6 +28,8 @@ namespace BB
     {
         public static Rig I;
         public const float HandR = .055f, BodyR = .17f, StandH = .64f, Gravity = 9.8f;
+        /// <summary>Everybody has arms of the same length, so nobody is faster than the others.</summary>
+        const float ArmK = 1.05f, ArmMax = 1.15f;
         public Transform root; public Camera cam; public Transform camT; public readonly Hand[] hands = { new Hand(0), new Hand(1) };
         public Vector3 vel, head; public Quaternion headRot = Quaternion.identity; public bool grounded, anchored; public float airTime, groundTime, bodyH = StandH, freeUntil, launchMul = 1, speedMul = 1, gravMul = 1, webUntil = -1; public Vector3 safe; public bool frozen;
         public float landSpeed; public System.Action<float> onLand; public System.Action onJump; public System.Action<Hand, float> onPalm;
@@ -56,7 +58,7 @@ namespace BB
 
         Vector3 Reach(Hand h)
         {
-            var p = root.TransformPoint((h.i == 0 ? Inp.L : Inp.R).pos); var c = head + Vector3.down * .16f; var d = (p - c) * Save.D.armLen; return c + Vector3.ClampMagnitude(d, 1.15f);
+            var p = root.TransformPoint((h.i == 0 ? Inp.L : Inp.R).pos); var c = head + Vector3.down * .16f; return c + Vector3.ClampMagnitude((p - c) * ArmK, ArmMax);
         }
         void Caps(Vector3 p, out Vector3 a, out Vector3 b) { a = p + Vector3.up * (.08f - BodyR + .06f); b = p + Vector3.down * (bodyH - BodyR); if (b.y > a.y) b.y = a.y; }
         Vector3 Depen(Vector3 p)
@@ -147,7 +149,7 @@ namespace BB
             if (grounded && headD.y < 0) bodyH = Mathf.Max(.36f, bodyH + headD.y); else if (headD.y > 0) bodyH = Mathf.Min(StandH, bodyH + headD.y); bodyH = Mathf.MoveTowards(bodyH, StandH, dt * (grounded ? .30f : 1.2f));
             var v0 = vel; var np = MoveBody(head, headD + push, walk && (grounded || airTime < .1f)); var rootMove = np - (head + headD); root.position += rootMove; var moved = np - head - headD; head = np; bool g0 = grounded; grounded = probeGround && vel.y <= .6f && !(Time.time < freeUntil && v0.y > .5f);
             if (grounded && !wasG && fall > 1.2f) { landSpeed = fall; onLand?.Invoke(fall); }
-            if (grounded || hold) { if (grounded) groundTime += dt; airTime = 0; } else { airTime += dt; groundTime = 0; } if (grounded && groundTime > .25f && groundN.y > .9f && !World.NearPit(Feet, .9f)) safe = Feet;
+            if (grounded || hold) { if (grounded) groundTime += dt; airTime = 0; } else { airTime += dt; groundTime = 0; } Remember(dt, climbAny);
             hist[hn++ & 63] = new Vector4(moved.x, moved.y, moved.z, dt);
             if (hold) { var avg = Vector3.zero; float tt = 0; for (int i = 1; i <= 64 && tt < .11f; i++) { var q = hist[hn - i & 63]; if (q.w <= 0) break; avg += (Vector3)q; tt += q.w; } avg /= Mathf.Max(tt, .11f); vel = avg.magnitude > .35f ? Vector3.ClampMagnitude(avg * 1.22f * Push, 7.4f * Push) : Vector3.zero; }
             foreach (var h in hands)
@@ -157,9 +159,14 @@ namespace BB
                 if ((h.raw - h.pos).sqrMagnitude > .55f * .55f) { var o = Chest; var d = h.raw - o; float l = d.magnitude; h.pos = Physics.SphereCast(o, HandR, d / l, out var hit, l, K.HandMask, QueryTriggerInteraction.Ignore) ? o + d / l * Mathf.Max(0, hit.distance - .01f) : h.raw; h.touch = false; }
             }
             // never leave anybody stuck behind a wall
-            bool lost = float.IsNaN(head.x + head.y + head.z) || World.Lost(head); lostT = lost ? lostT + dt : 0; if (lostT > .5f || head.y < -20) { lostT = 0; if (float.IsNaN(head.x + head.y + head.z)) { root.position = safe; head = safe + Vector3.up; vel = Vector3.zero; } Teleport(safe, Yaw); HUD.Fade(.2f); }
+            bool lost = float.IsNaN(head.x + head.y + head.z) || World.Lost(head); lostT = lost ? lostT + dt : 0; if (lostT > .5f || head.y < -20) { lostT = 0; if (Main.testing) Tests.Back(head, safe); if (float.IsNaN(head.x + head.y + head.z)) { root.position = safe; head = safe + Vector3.up; vel = Vector3.zero; } Teleport(safe, Yaw); HUD.Fade(.2f); }
         }
-        bool wasHold;
+        bool wasHold; float safeT;
+        /// <summary>Keeps the last good place to stand in mind, in case somebody has to be brought back. People who run on their hands hardly ever touch the floor with their feet, so the floor below them counts too.</summary>
+        void Remember(float dt, bool climbing)
+        {
+            safeT += dt; if (safeT < .1f) return; Vector3 p; if (grounded) { if (groundTime < .1f || groundN.y < .9f) return; p = Feet; } else { if (climbing || !Physics.Raycast(head, Vector3.down, out var g, 3, 1 << K.World, QueryTriggerInteraction.Ignore) || g.normal.y < .9f) return; p = g.point; } if (World.NearPit(p, .9f) || World.Lost(head)) return; safeT = 0; safe = p;
+        }
         void Turn(float dt)
         {
             float x = (Save.D.leftHanded ? Inp.L.stick : Inp.R.stick).x; float ang = 0; if (Inp.mode != Inp.Mode.XR || frozen) x = 0;

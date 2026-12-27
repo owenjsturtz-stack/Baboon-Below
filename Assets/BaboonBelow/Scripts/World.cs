@@ -28,6 +28,8 @@ namespace BB
     {
         public Room a, b; public int dir; public Transform root, slab; public float open; public bool opened, secret, sealedDoor; public readonly Transform[] bar = new Transform[2]; public readonly BoxCollider[] barCol = new BoxCollider[2]; public readonly float[] barA = new float[2]; public BoxCollider slabCol; public TMPro.TextMeshPro sealText; public Vector3 mid; public readonly GameObject[] sign = new GameObject[2]; public readonly List<LightSrc> lights = new List<LightSrc>();
         public Room Other(Room r) => r == a ? b : a;
+        /// <summary>Anywhere in the corridor, from the middle of one room to the middle of the other. How long corridors are depends on the size of both rooms.</summary>
+        public bool In(Vector3 p, float more) { bool x = dir % 2 == 1; float s = x ? p.x : p.z, s0 = x ? a.c.x : a.c.z, s1 = x ? b.c.x : b.c.z, w = x ? p.z - a.c.z : p.x - a.c.x; return Mathf.Abs(w) < 1.5f + more && s > Mathf.Min(s0, s1) && s < Mathf.Max(s0, s1); }
     }
 
     /// <summary>Collects triangles, then paints torch light into every corner.</summary>
@@ -270,7 +272,7 @@ namespace BB
         /// <summary>Somewhere no player should ever be, for example behind a wall.</summary>
         public static bool Lost(Vector3 p)
         {
-            if (Run.phase == Phase.Camp) return Mathf.Abs(p.x) > 13.6f || p.z < -11.8f || p.z > 16 || p.y < -1.5f || p.y > 12; if (Run.phase != Phase.Dungeon || !ready || rooms.Count == 0) return false; if (p.y > 9) return true; foreach (var q in rooms) if (q.In(p, -.75f)) return false; foreach (var l in links) if ((l.mid - p).Flat().sqrMagnitude < 9) return false; return true;
+            if (Run.phase == Phase.Camp) return Mathf.Abs(p.x) > 13.6f || p.z < -11.8f || p.z > 16 || p.y < -1.5f || p.y > 12; if (Run.phase != Phase.Dungeon || !ready || rooms.Count == 0) return false; if (p.y > 9) return true; foreach (var q in rooms) if (q.In(p, -.75f)) return false; foreach (var l in links) if (l.In(p, .75f)) return false; return true;
         }
         static Room Inside(Vector3 p, float inset) { foreach (var q in rooms) if (q.In(p, inset)) return q; return null; }
         public static float GroundY(Vector3 p) { var q = Inside(p, 0); if (q == null || q.nav == null) return 0; int n = q.Nav(p); if (n == 2 && p.y > .9f) return 1.2f; if (n == 3) return -4; return 0; }

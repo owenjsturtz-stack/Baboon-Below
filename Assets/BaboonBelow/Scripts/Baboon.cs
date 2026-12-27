@@ -7,9 +7,11 @@ namespace BB
     public sealed class Baboon
     {
         class Finger { public Transform[] b = new Transform[2]; public Quaternion[] rest = new Quaternion[2]; public Vector3[] axis = new Vector3[2]; public float v; }
-        class Arm { public Transform up, lo, hand; public Quaternion upR, loR, haR, fromAim; public Vector3 loP, haP; public float l1, l2, side; public Finger thumb, index, mid; }
+        class Arm { public Transform up, lo, hand; public Quaternion upR, loR, haR, fromAim; public Vector3 upP, loP, haP; public float l1, l2, side; public Finger thumb, index, mid; }
         public readonly Transform root, head; public readonly SkinnedMeshRenderer skin; public readonly Material mat; public readonly float scale; public readonly bool local; readonly Dictionary<string, Transform> bones = new Dictionary<string, Transform>();
         readonly Quaternion headRest; readonly Arm[] arms = new Arm[2]; readonly Transform[] tail = new Transform[4]; readonly Quaternion[] tailRest = new Quaternion[4]; readonly Transform body; readonly Vector3 bodyScale; Vector3 lastPos, lean; float wag, nextLit; Transform hat; int hatId = -1; public Vector3 headOffset = new Vector3(0, -.10f, -.10f); public float turnSpeed = 8, wrist = .055f, elbowOut = .6f;
+        /// <summary>Players have arms that are long enough for every reach, so they never have to stretch. For the last bit the shoulder leans towards the hand.</summary>
+        public float longer = 1, shrug = 0;
         public Vector3 Bone(string n) => bones[n].position; public Transform BoneT(string n) => bones[n];
 
         public Baboon(Transform parent, bool local, string model = "Baboon", float scale = 1)
@@ -24,7 +26,7 @@ namespace BB
         }
         Arm Make(string s, float side)
         {
-            var a = new Arm { up = bones["UpperArm_" + s], lo = bones["LowerArm_" + s], hand = bones["Hand_" + s], side = side }; a.upR = a.up.localRotation; a.loR = a.lo.localRotation; a.haR = a.hand.localRotation; a.loP = a.lo.localPosition; a.haP = a.hand.localPosition; a.l1 = Vector3.Distance(a.up.position, a.lo.position); a.l2 = Vector3.Distance(a.lo.position, a.hand.position);
+            var a = new Arm { up = bones["UpperArm_" + s], lo = bones["LowerArm_" + s], hand = bones["Hand_" + s], side = side }; a.upR = a.up.localRotation; a.loR = a.lo.localRotation; a.haR = a.hand.localRotation; a.upP = a.up.localPosition; a.loP = a.lo.localPosition; a.haP = a.hand.localPosition; a.l1 = Vector3.Distance(a.up.position, a.lo.position); a.l2 = Vector3.Distance(a.lo.position, a.hand.position);
             a.fromAim = Quaternion.Inverse(root.rotation * Quaternion.LookRotation(Vector3.right * side, Vector3.up)) * a.hand.rotation; a.thumb = Fin("Thumb", s); a.index = Fin("Index", s); a.mid = Fin("Middle", s); return a;
         }
         Finger Fin(string n, string s)
@@ -64,8 +66,8 @@ namespace BB
         }
         void Solve(Arm a, Vector3 target, Quaternion src, Vector4 fin, float dt)
         {
-            float s = scale; var handRot = src * Quaternion.Euler(0, 0, a.side > 0 ? -90 : 90) * a.fromAim; var wristP = target + src * new Vector3(0, 0, -wrist * s); a.up.localRotation = a.upR; a.lo.localRotation = a.loR; a.hand.localRotation = a.haR; a.lo.localPosition = a.loP; a.hand.localPosition = a.haP;
-            var sh = a.up.position; var reach = wristP - sh; float dist = Mathf.Max(reach.magnitude, .001f); var dir = reach / dist; float l1 = a.l1 * s, l2 = a.l2 * s, st = Mathf.Max(1, dist / ((l1 + l2) * .999f)); l1 *= st; l2 *= st; float d = Mathf.Max(dist, Mathf.Abs(l1 - l2) + .001f);
+            float s = scale; var handRot = src * Quaternion.Euler(0, 0, a.side > 0 ? -90 : 90) * a.fromAim; var wristP = target + src * new Vector3(0, 0, -wrist * s); a.up.localPosition = a.upP; a.up.localRotation = a.upR; a.lo.localRotation = a.loR; a.hand.localRotation = a.haR; a.lo.localPosition = a.loP; a.hand.localPosition = a.haP;
+            var sh = a.up.position; var reach = wristP - sh; float dist = Mathf.Max(reach.magnitude, .001f); var dir = reach / dist; float l1 = a.l1 * s * longer, l2 = a.l2 * s * longer, full = (l1 + l2) * .999f; if (dist > full && shrug > 0) { float m = Mathf.Min(dist - full, shrug * s); sh += dir * m; dist -= m; a.up.position = sh; } if (Main.testing && local) Tests.Arm(dist, full); float st = Mathf.Max(1, dist / full); l1 *= st; l2 *= st; float d = Mathf.Max(dist, Mathf.Abs(l1 - l2) + .001f);
             var bend = Vector3.ProjectOnPlane(root.right * (a.side * elbowOut) - root.up - root.forward * .5f, dir); if (bend.sqrMagnitude < 1e-4f) bend = Vector3.ProjectOnPlane(-root.forward, dir); bend.Normalize(); float al = (d * d + l1 * l1 - l2 * l2) / (2 * d), ou = Mathf.Sqrt(Mathf.Max(0, l1 * l1 - al * al)); var el = sh + dir * al + bend * ou;
             a.up.rotation = Quaternion.FromToRotation(a.lo.position - sh, el - sh) * a.up.rotation; a.lo.position = el; a.lo.rotation = Quaternion.FromToRotation(a.hand.position - el, wristP - el) * a.lo.rotation; var ax = (wristP - el).normalized; var dq = handRot * Quaternion.Inverse(a.hand.rotation); float ang = 2 * Mathf.Atan2(Vector3.Dot(new Vector3(dq.x, dq.y, dq.z), ax), dq.w) * Mathf.Rad2Deg; a.lo.rotation = Quaternion.AngleAxis(Mathf.DeltaAngle(0, ang) * .5f, ax) * a.lo.rotation;
             a.hand.position = wristP; a.hand.rotation = handRot; Curl(a.thumb, fin.x, 45, dt); Curl(a.index, fin.y, 84, dt); Curl(a.mid, fin.z, 84, dt);

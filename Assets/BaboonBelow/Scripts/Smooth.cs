@@ -14,7 +14,7 @@ namespace BB
         }
         public static void Tick(float dt)
         {
-            if (dt > .25f || Run.phase == Phase.Loading || !Application.isFocused) { wait = 3; sum = 0; n = 0; return; } if (wait > 0) { wait -= dt; return; } sum += dt; n++; if (sum < 5) return;
+            if (dt > .25f || Run.phase == Phase.Loading || !Application.isFocused || Inp.away) { wait = 3; sum = 0; n = 0; return; } if (wait > 0) { wait -= dt; return; } sum += dt; n++; if (sum < 5) return;
             float hz = 72; SubsystemManager.GetSubsystems(screens); foreach (var s in screens) if (s.TryGetDisplayRefreshRate(out float r) && r > 30) hz = r; float fps = n / sum; sum = 0; n = 0; if (fps > hz * .92f || Save.D.res >= size.Length - 1) return; Save.D.res++; Save.Dirty(); Set(); wait = 4; Debug.Log("Picture size " + size[Save.D.res] + " to stay smooth, frames per second were " + fps.ToString("0"));
         }
     }

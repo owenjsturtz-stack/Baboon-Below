@@ -50,11 +50,14 @@ namespace BB
 
         IEnumerator Start()
         {
-            I = this; Application.runInBackground = true; Screen.sleepTimeout = SleepTimeout.NeverSleep; Physics.simulationMode = SimulationMode.Script; Physics.queriesHitTriggers = false; baseScale = 1; Time.timeScale = 1; late.Clear(); Run.phase = Phase.Loading; Run.sparring = false; Run.fight = null; Player.All.Clear(); Player.Me = null; Tests.Read();
-            Save.Load(); if (string.IsNullOrEmpty(Save.D.name)) { Save.D.name = names[UnityEngine.Random.Range(0, names.Length)]; Save.Dirty(); } Res.Init(); Enemy.Forget(); Proj.Forget(); World.Forget(); Btn.Forget(); Look.Clear();
+            I = this; gone = held = false; Application.runInBackground = true; Screen.sleepTimeout = SleepTimeout.NeverSleep; Physics.simulationMode = SimulationMode.Script; Physics.queriesHitTriggers = false; baseScale = 1; Time.timeScale = 1; late.Clear(); Run.phase = Phase.Loading; Run.sparring = false; Run.fight = null; Player.All.Clear(); Player.Me = null; Tests.Read();
+            Save.Load(); if (string.IsNullOrEmpty(Save.D.name)) { Save.D.name = names[UnityEngine.Random.Range(0, names.Length)]; Save.Dirty(); } Res.Init(); Enemy.Forget(); Proj.Forget(); World.Forget(); Btn.Forget(); Look.Clear(); Party.Reset();
             new Rig(transform); var mode = Tests.bot ? Inp.Mode.Bot : Inp.Mode.Desktop; if (!Tests.bot) { float t = Time.unscaledTime; while (!Inp.HeadsetActive() && Inp.HeadsetComing() && Time.unscaledTime - t < 3) yield return null; if (!Inp.HeadsetActive() && !PrivateTest) yield return NeedHeadset(); if (Inp.HeadsetActive()) mode = Inp.Mode.XR; } Inp.Init(Rig.I.cam, mode); if (mode == Inp.Mode.XR) Headset();
-            Fx.Init(transform); Snd.Init(transform); UI.Init(transform); Wear.Refresh(); Me.Reset(); var p = Player.Add(0, true); new Arms(); p.SetInfo(Save.D.name, Save.D.fur, Save.D.hat); HUD.Init(transform); Inp.Tick(Rig.I.cam, .016f); Rig.I.Teleport(Vector3.zero, 0); ready = true; yield return null; yield return WarmUp(); Run.Enter(); yield return null; yield return null; HUD.Black(false); Tests.Begin(); if (mode == Inp.Mode.XR) { yield return new WaitForSecondsRealtime(2); Headset(); }
+            // from here on you can see that something is happening
+            Loading.Show("BABOON BELOW", Run.Tip, new Color(1, .84f, .35f)); Step("sign"); yield return null; yield return null; Fx.Init(transform); yield return null; Step("effects"); Snd.Init(transform); yield return null; Step("sounds"); UI.Init(transform); Wear.Refresh(); Me.Reset(); var p = Player.Add(0, true); new Arms(); p.SetInfo(Save.D.name, Save.D.fur, Save.D.hat); HUD.Init(transform); Inp.Tick(Rig.I.cam, .016f); Rig.I.Teleport(Vector3.zero, 0); ready = true; yield return null; Step("player"); yield return WarmUp(); Step("warm"); yield return Camp.Build(); Step("castle"); Run.Enter(); yield return null; yield return null; HUD.Black(false); Loading.Hide(); Step("open"); Tests.Begin(); if (mode == Inp.Mode.XR) { yield return new WaitForSecondsRealtime(2); Headset(); }
         }
+        /// <summary>Test builds write down how long each step of the start takes.</summary>
+        static void Step(string s) { if (testing) { Tests.Say("START " + s + " at " + (Time.realtimeSinceStartup * 1000).ToString("0") + " ms"); if (s != "open") Tests.Shot("start_" + s); } }
         /// <summary>Shows one of everything behind the black start screen. The graphics chip gets to know every effect now instead of during a fight.</summary>
         static IEnumerator WarmUp()
         {
@@ -71,18 +74,25 @@ namespace BB
 
         void Update()
         {
-            if (!ready) return; Tests.Begin_(); float real = Mathf.Min(Time.unscaledDeltaTime, .05f), dt = Mathf.Min(Time.deltaTime, .05f); var r = Rig.I; var me = Player.Me; Net.Poll(); if (me == null) return; if (Inp.mode == Inp.Mode.Desktop && Time.unscaledTime > lookAt) { lookAt = Time.unscaledTime + 1.5f; ToVr(false); } if (Inp.mode == Inp.Mode.XR) Smooth.Tick(Time.unscaledDeltaTime); r.launchMul = Me.LaunchMul; bool still = Time.timeScale <= 0; Inp.Tick(r.cam, still ? real : Mathf.Max(dt, 1e-4f)); r.frozen = Run.phase == Phase.Loading || Run.phase == Phase.End || me.down;
+            if (!ready) return; Tests.Begin_(); float real = Mathf.Min(Time.unscaledDeltaTime, .05f), dt = Mathf.Min(Time.deltaTime, .05f); var r = Rig.I; var me = Player.Me; Net.Poll(); if (me == null) return; if (Inp.mode == Inp.Mode.Desktop && Time.unscaledTime > lookAt) { lookAt = Time.unscaledTime + 1.5f; ToVr(false); } if (Inp.mode == Inp.Mode.XR) Smooth.Tick(Time.unscaledDeltaTime); r.launchMul = Me.LaunchMul; bool still = Time.timeScale <= 0; Inp.Tick(r.cam, still ? real : Mathf.Max(dt, 1e-4f)); Gone(); still = Time.timeScale <= 0; r.frozen = Run.phase == Phase.Loading || Run.phase == Phase.End || me.down;
             if (Inp.menuDown && Run.phase != Phase.Loading && Run.phase != Phase.End) UI.Pause(); if (still) { r.Still(real); UI.Tick(real); HUD.Tick(real); Snd.Tick(real); Net.Flush(); Save.Tick(); return; }
             r.Tick(dt); foreach (var p in Player.All) p.Tick(dt); if (Run.phase != Phase.Loading) { Arms.I.Tick(dt); if (Run.phase == Phase.Dungeon) World.Tick(dt); Enemy.TickAll(dt); Proj.TickAll(dt); Run.Tick(dt); if (Run.phase == Phase.Camp) Camp.Tick(dt); Loot.Tick(dt); Player.TickRevive(dt); Npc.Tick(dt); }
-            UI.Tick(real); HUD.Tick(dt); Fx.Tick(dt); Snd.Tick(real); Look.Tick(dt); if (Time.time > probeAt) { probeAt = Time.time + .15f; Look.Probe(r.head, Res.Char("Items")); Look.Probe(r.head, Res.Char("Props")); Look.Probe(r.head, Res.Char("Gear")); Look.Probe(r.head, Res.Char("Hall")); } Save.Tick(); Tests.Tick(dt); Net.Flush(); Tests.End_();
+            UI.Tick(real); HUD.Tick(dt); Fx.Tick(dt); Snd.Tick(real); Look.Tick(dt); if (Time.time > probeAt) { probeAt = Time.time + .15f; Look.Probe(r.head, Res.Char("Items")); Look.Probe(r.head, Res.Char("Props")); Look.Probe(r.head, Res.Char("Gear")); Look.Probe(r.head, Res.Char("Hall")); if (Run.phase == Phase.Camp) Look.Probe(r.head, Res.Char("Machine")); } Save.Tick(); Tests.Tick(dt); Net.Flush(); Tests.End_();
         }
         void LateUpdate() { if (!ready || Time.timeScale <= 0 && Net.role == Net.Role.Solo && Player.Me == null) return; float dt = Mathf.Max(1e-4f, Mathf.Min(Time.timeScale <= 0 ? Time.unscaledDeltaTime : Time.deltaTime, .05f)); if (Player.Me != null && Time.timeScale <= 0) Player.Me.Tick(0); foreach (var p in Player.All) p.Late(dt); }
         void OnApplicationPause(bool p) { if (!ready) return; if (p) { Save.Write(); Away(); } else if (Inp.mode == Inp.Mode.XR) Headset(); }
-        void OnApplicationFocus(bool f) { if (ready && !f) Away(); }
+        void OnApplicationFocus(bool f) { if (ready && !f && Application.platform == RuntimePlatform.Android) Away(); }
+        static bool gone, held;
+        /// <summary>The headset's menu opens or closes. Alone, the whole game waits for you. With friends it goes on, but your hands are out of the way.</summary>
+        static void Gone()
+        {
+            if (Inp.away != gone) { gone = Inp.away; if (gone) Save.Write(); else { if (held && !UI.PanelOpen) Time.timeScale = baseScale; held = false; Rig.I.Wake(); } }
+            if (gone && !Net.Online && Time.timeScale > 0 && (Run.phase == Phase.Camp || Run.phase == Phase.Dungeon)) { Away(); if (Time.timeScale > 0) { held = true; Time.timeScale = 0; } }
+        }
         /// <summary>Taking the headset off or opening the Quest menu pauses the game when you play alone.</summary>
-        static void Away() { if (Inp.mode == Inp.Mode.XR && !Net.Online && !UI.PanelOpen && Run.phase == Phase.Dungeon && Time.timeScale > 0) UI.Pause(); }
-        void OnApplicationQuit() { if (ready) Save.Write(); }
-        void OnDestroy() { if (I != this) return; if (ready) Save.Write(); Net.Stop(); Social.Close(); Time.timeScale = 1; Enemy.All.Clear(); Player.All.Clear(); I = null; }
+        static void Away() { if ((Inp.mode == Inp.Mode.XR || testing) && !Net.Online && !UI.PanelOpen && Run.phase == Phase.Dungeon && Time.timeScale > 0) UI.Pause(); }
+        void OnApplicationQuit() { if (!ready) return; Save.Write(); Net.Stop(); Party.Bye(); }
+        void OnDestroy() { if (I != this) return; if (ready) Save.Write(); Net.Stop(); Party.Bye(); Social.Close(); Time.timeScale = 1; Enemy.All.Clear(); Player.All.Clear(); I = null; }
 
         // ---------- messages from everyone (your own included)
         static bool World_(Ev e) => e switch { Ev.Spawn or Ev.State or Ev.Hit or Ev.Die or Ev.Shot or Ev.Turn or Ev.ShotEnd or Ev.RoomEnter or Ev.RoomStart or Ev.RoomClear or Ev.Door or Ev.Break or Ev.Orbs or Ev.Chest or Ev.Boss or Ev.Status or Ev.Hold or Ev.Drop or Ev.Down or Ev.Up or Ev.Effect or Ev.Floor or Ev.RunEnd or Ev.Act => true, _ => false };
@@ -104,12 +114,12 @@ namespace BB
                 case Ev.Cry: { float a = b.F(); var p = Player.Get(from); if (p == null) break; if (!p.local) Snd.Play("cheer", p.head, .9f); if (a > 0) { Me.cryAmt = a; Me.cryUntil = Time.time + 8; HUD.Pulse(new Color(1, .5f, .15f), .6f); UI.Toast("WAR CRY!", "+" + Mathf.RoundToInt(a * 100) + "% damage for 8 seconds", 1.6f, new Color(1, .6f, .25f)); } break; }
                 case Ev.Break: World.ReadBreak(b); break; case Ev.Door: World.OpenDoor(b.B()); break; case Ev.Effect: if (from != Net.me) Effects.Read(b); break; case Ev.Orbs: Stuff.ReadOrbs(b); break; case Ev.Chest: Stuff.ReadRushFail(b); break; case Ev.Act: Stuff.ReadAct(b); break;
                 case Ev.Boss: { var x = Enemy.Get(b.I()); int c = b.B(); if (x != null) x.Msg(c, b); break; } case Ev.Status: { var x = Enemy.Get(b.I()); int c = b.B(); if (x != null && Net.IsHost) { if (c == 1) x.OnParry(); else if (c == 2) x.VampHeal(); else x.PartHit(c - 3, b.F()); } break; }
-                case Ev.Toast: { string a = b.T(), s = b.T(); float t = b.F(); UI.Toast(a, s, t, new Color(b.F(), b.F(), b.F())); break; } case Ev.Kick: { var why = b.T(); Net.Stop(); LeftGame(why); break; }
+                case Ev.Toast: { string a = b.T(), s = b.T(); float t = b.F(); UI.Toast(a, s, t, new Color(b.F(), b.F(), b.F())); break; } case Ev.Kick: { var why = b.T(); Net.Stop(); if (!Party.Refused(why)) LeftGame(why); break; } case Ev.Mail: Social.Mail(b.T(), from); break;
             }
         }
         static void Welcome(Buf b)
         {
-            int id = b.B(); Net.me = id; Player.Me.id = id; Net.SyncClock(b.F()); Net.joining = false; Net.status = "Connected"; int n = b.B(); for (int i = 0; i < n; i++) { int q = b.B(); if (q == id) { Player.SkipLook(b); continue; } var p = Player.Get(q) ?? Player.Add(q, false); p.ReadLook(b); Social.Met(p); } UI.Toast("YOU ARE IN!", "Welcome to the party", 3, new Color(.7f, 1, .6f)); Snd.Ui("cheer", .6f); Social.Soon(); Run.Read(b);
+            int id = b.B(); Net.me = id; Player.Me.id = id; Net.SyncClock(b.F()); Net.joining = false; Net.status = "Connected"; int n = b.B(); for (int i = 0; i < n; i++) { int q = b.B(); if (q == id) { Player.SkipLook(b); continue; } var p = Player.Get(q) ?? Player.Add(q, false); p.ReadLook(b); Social.Met(p); } string code = b.T(); Party.Inside(code, b.B()); UI.Toast("YOU ARE IN!", code == "" ? "Welcome to the party" : "The code is  " + code, 4, new Color(.7f, 1, .6f)); Snd.Ui("cheer", .6f); Social.Soon(); Run.Read(b);
         }
         public static void WriteState(Buf b) => Run.Write(b);
         /// <summary>The connection is gone: tidy up and go back to playing alone.</summary>

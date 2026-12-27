@@ -126,7 +126,7 @@ namespace BB
         public static Transform NewRoot(string n) { ClearAll(); root = new GameObject(n).transform; root.SetParent(Main.I.transform, false); return root; }
         public static IEnumerator Build(int seed, int floor)
         {
-            NewRoot("Dungeon"); int fi = floor % 6; bm = Biome.All[Run.Realm(floor)]; lava = bm.hazard == "lava"; Mats(); Look.Set(bm); Plan(seed, floor); yield return null; foreach (var q in rooms) { BuildRoom(q); yield return null; } foreach (var l in links) { BuildLink(l); yield return null; } Physics.SyncTransforms(); ready = true; Visible(rooms[0]);
+            NewRoot("Dungeon"); int fi = floor % 6; bm = Biome.All[Run.Realm(floor)]; lava = bm.hazard == "lava"; Mats(); Look.Set(bm); Plan(seed, floor); var mine = root; yield return null; if (!mine) yield break; foreach (var q in new List<Room>(rooms)) { BuildRoom(q); yield return null; if (!mine) yield break; } foreach (var l in new List<Link>(links)) { BuildLink(l); yield return null; if (!mine) yield break; } Physics.SyncTransforms(); ready = true; Visible(rooms[0]);
         }
         static float N(float x, float z) => Mathf.PerlinNoise(x * .31f + 40.3f, z * .31f + 17.7f); static Vector3 Wob(Vector3 p) { float a = Mathf.PerlinNoise(p.x * .9f + p.y * .7f, p.z * .9f + 9) - .5f, b = Mathf.PerlinNoise(p.z * .8f + p.y * .6f + 31, p.x * .8f) - .5f; return new Vector3(a, 0, b) * .10f; }
         static float Ao(Room q, Vector3 p) { float d = Mathf.Min(q.HW - Mathf.Abs(p.x - q.c.x), q.HH - Mathf.Abs(p.z - q.c.z)); float a = Mathf.Lerp(.50f, 1, Mathf.Clamp01(d / 1.3f)); foreach (var o in q.occ) { float s = new Vector2(p.x - o.x, p.z - o.y).magnitude; if (p.y < o.w - .1f) a *= Mathf.Lerp(.55f, 1, Mathf.Clamp01((s - o.z * .8f) / .8f)); } return a; }

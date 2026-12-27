@@ -144,7 +144,7 @@ namespace BB
                 var rp = new RenderParams(c.mat) { worldBounds = new Bounds(cam, Vector3.one * 60) }; Graphics.RenderMeshInstanced(rp, c.mesh, 0, c.mx, c.l.Count);
             }
         }
-        public static void ClearAll() { foreach (var c in chunks) c.l.Clear(); for (int i = pops.Count - 1; i >= 0; i--) { pops[i].g.SetActive(false); free[pops[i].g.name].Push(pops[i]); } pops.Clear(); foreach (var p in ps) if (p) p.Clear(); }
+        public static void ClearAll() { foreach (var c in chunks) c.l.Clear(); for (int i = pops.Count - 1; i >= 0; i--) { pops[i].g.SetActive(false); free[pops[i].g.name].Push(pops[i]); } pops.Clear(); foreach (var n in nums) { n.t.gameObject.SetActive(false); freeNum.Push(n); } nums.Clear(); foreach (var p in ps) if (p) p.Clear(); }
     }
 
     /// <summary>Sounds and layered music.</summary>

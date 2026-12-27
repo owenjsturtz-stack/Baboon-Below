@@ -9,21 +9,24 @@ namespace BB
     public static partial class Camp
     {
         static Transform root, prize; static Npc model; static Enemy dummy; static readonly bool[] did = new bool[5]; static float moved, beganAt, dps, dpsT, dpsShown; static Vector3 lastP; static TextMeshPro dpsText, how; static string friendKey = ""; static Transform friends; static bool startAsked;
-        public static readonly Vector3 Spawn = new Vector3(0, 0, -4.2f);
-        static void Furnish() { startAsked = false; shows = null; showKey = ""; friendKey = "?"; SocialUi.Reset(); Gate(); Uncle(); Upgrades(); Friends(); Style(); Records(); Learn(); Portals(); Armoury(); HeroBoard(); Folk(); Title(); Displays(); }
+        public static readonly Vector3 Spawn = new Vector3(0, 0, -4.2f), DummyAt = new Vector3(3.0f, 0, .35f);
+        static void Furnish() { startAsked = false; shows = null; showKey = ""; friendKey = "?"; SocialUi.Reset(); Gate(); Machine(); Uncle(); Upgrades(); Friends(); Style(); Records(); Learn(); Portals(); Armoury(); HeroBoard(); Folk(); Title(); Displays(); }
+        static bool built; static int turn;
+        /// <summary>Builds the castle behind the loading sign. Show then only has to open the doors.</summary>
+        public static System.Collections.IEnumerator Build() { int my = ++turn; built = false; yield return World.CampSteps(); if (my != turn) yield break; root = World.CampRoot; Furnish(); yield return null; if (my != turn) yield break; Sounds(); Tower(); built = true; yield return null; }
         public static void Show()
         {
-            root = World.BuildCamp(); Furnish(); Sounds(); Tower(); Physics.SyncTransforms(); Rig.I.Teleport(Spawn + (Net.me > 0 ? U.OnCircle(Net.me * 1.7f, .9f) : Vector3.zero), 0); MakeDummy(); lastP = Rig.I.head; moved = 0; Run.stat = new RunStat();
+            if (!built) { root = World.BuildCamp(); Furnish(); Sounds(); Tower(); } built = false; Physics.SyncTransforms(); Rig.I.Teleport(Spawn + (Net.me > 0 ? U.OnCircle(Net.me * 1.7f, .9f) : Vector3.zero), 0); MakeDummy(); lastP = Rig.I.head; moved = 0; shownAt = Time.time; Run.stat = new RunStat();
         }
         /// <summary>Builds the whole castle without starting the game, so Unity can show it while you are editing.</summary>
         public static Transform Preview()
         {
-            UI.btns.Clear(); UI.things.Clear(); Npc.Clear(); root = World.BuildCamp(); Furnish(); FriendsTick(); string s = ""; for (int i = 0; i < 5; i++) s += "<color=#FFD36B>" + (i + 1) + ".</color>  <color=#FFF0CC>" + Step(i) + "</color>\n"; how.text = s; dpsText.text = "PRACTICE"; foreach (var b in UI.btns.ToArray()) b.Tick(.01f); foreach (var q in UI.things.ToArray()) q.tick?.Invoke(.01f);
-            var dm = U.Go("dummy", root, Res.Mesh("dummy"), Res.Char("Props")).transform; dm.localPosition = new Vector3(-2.9f, 0, -1.2f); dm.localRotation = Quaternion.Euler(0, 140, 0); Npc.Add(root, new Vector3(.55f, 0, -1.6f), 170, 0, 0, "You"); Npc.Rest(); foreach (var k in new[] { "Props", "Items", "Gear", "Hall" }) Look.Probe(new Vector3(0, 1, 2), Res.Char(k)); var r = root; Hide(); UI.btns.Clear(); UI.things.Clear(); return r;
+            UI.btns.Clear(); UI.things.Clear(); Npc.Clear(); root = World.BuildCamp(); Furnish(); FriendsTick(); MachineTick(0); string s = ""; for (int i = 0; i < 5; i++) s += "<color=#FFD36B>" + (i + 1) + ".</color>  <color=#FFF0CC>" + Step(i) + "</color>\n"; how.text = s; dpsText.text = "PRACTICE"; foreach (var b in UI.btns.ToArray()) b.Tick(.01f); foreach (var q in UI.things.ToArray()) q.tick?.Invoke(.01f);
+            var dm = U.Go("dummy", root, Res.Mesh("dummy"), Res.Char("Props")).transform; dm.localPosition = DummyAt; dm.localRotation = Quaternion.Euler(0, 214, 0); Npc.Add(root, new Vector3(.55f, 0, -1.6f), 170, 0, 0, "You"); Npc.Rest(); foreach (var k in new[] { "Props", "Items", "Gear", "Hall", "Machine" }) Look.Probe(new Vector3(0, 1, 2), Res.Char(k)); var r = root; Hide(); UI.btns.Clear(); UI.things.Clear(); return r;
         }
         public static void Arrive() { Rig.I.Teleport(Spawn + U.OnCircle(Net.me * 1.7f, .9f), 0); MakeDummy(); }
-        public static void Hide() { root = null; dummy = null; model = null; friends = null; prize = null; dpsText = how = null; shows = null; kingBanana = null; SocialUi.model = null; for (int i = 0; i < 3; i++) { swirl[i] = null; portalT[i] = null; } }
-        static void MakeDummy() { if (dummy != null && !dummy.dead) return; var b = new Buf(); b.I(-5).B((int)EK.Dummy).V(new Vector3(-2.9f, 0, -1.2f)).S(140).B(0).F(100000).F(0).F(1).F(Net.Clock).B((int)ES.Idle); Enemy.ReadSpawn(b); dummy = Enemy.Get(-5); }
+        public static void Hide() { turn++; built = false; root = null; dummy = null; model = null; friends = null; prize = null; dpsText = how = null; shows = null; kingBanana = null; SocialUi.model = null; screen = marker = null; steps.Clear(); for (int i = 0; i < 3; i++) { swirl[i] = null; portalT[i] = null; } }
+        static void MakeDummy() { if (dummy != null && !dummy.dead) return; var b = new Buf(); b.I(-5).B((int)EK.Dummy).V(DummyAt).S(214).B(0).F(100000).F(0).F(1).F(Net.Clock).B((int)ES.Idle); Enemy.ReadSpawn(b); dummy = Enemy.Get(-5); }
         static Btn Big(Transform b, Vector2 at, float w, float h, string s, Color c, Action a, float size = .3f) => new Btn(b, new Vector3(at.x, at.y, -.014f), w, h, s, c, a, size);
 
         // ---------- the way in
@@ -58,7 +61,7 @@ namespace BB
         {
             friends = UI.Board(root, new Vector3(-7.3f, .82f, -2.95f), 128, 1.30f, .84f, "PLAY WITH FRIENDS", 8); SocialUi.model = Npc.Add(root, new Vector3(-6.45f, 0, -1.95f), 152, 0, 0, "Friend"); SocialUi.model.Show(false);
         }
-        static void FriendsTick() { if (!friends) return; string key = SocialUi.Key(); if (key == friendKey) return; friendKey = key; SocialUi.Draw(friends); SocialUi.model?.Show(SocialUi.Viewing); }
+        static float friendAt; static void FriendsTick() { if (!friends || Time.unscaledTime < friendAt && friendKey != "?") return; friendAt = Time.unscaledTime + .1f; string key = SocialUi.Key(); if (key == friendKey) return; friendKey = key; SocialUi.Draw(friends); SocialUi.model?.Show(SocialUi.Viewing); }
 
         // ---------- fur and hats
         static void Style()
@@ -79,10 +82,10 @@ namespace BB
         // ---------- learning to play
         static readonly string[] step = { "Swing your arms: push the ground behind you to run", "Push down hard, or press A, to jump", "Hold grip to draw your club and bonk the dummy", "Lift both hands high and smash the floor", "Hit the dummy to charge up, then pull the trigger" };
         static readonly string[] stepPc = { "Walk around with W A S D and look with the mouse", "Press Space to jump", "Left click to bonk the dummy with your club", "Press C to smash the floor", "Hit the dummy to charge up, then press E" }; static string Step(int i) => Inp.mode == Inp.Mode.Desktop ? stepPc[i] : step[i];
-        static void Learn() { var b = UI.Board(root, new Vector3(2.45f, .80f, -2.2f), 218, 1.12f, .66f, "BABOON SCHOOL", 8); how = UI.Label(b, "", .39f, new Vector2(0, -.045f), UI.Cream, 1.04f, TextAlignmentOptions.Left); how.lineSpacing = 16; for (int i = 0; i < 5; i++) did[i] = Save.D.tutorial; var h = UI.Text(root, "DAMAGE", .9f, new Color(1, .8f, .4f)); h.transform.localPosition = new Vector3(-2.9f, 1.95f, -1.2f); h.transform.localRotation = Quaternion.Euler(0, 320, 0); dpsText = h; }
+        static void Learn() { var b = UI.Board(root, new Vector3(2.45f, .80f, -2.2f), 218, 1.12f, .66f, "BABOON SCHOOL", 8); how = UI.Label(b, "", .39f, new Vector2(0, -.045f), UI.Cream, 1.04f, TextAlignmentOptions.Left); how.lineSpacing = 16; for (int i = 0; i < 5; i++) did[i] = Save.D.tutorial; var h = UI.Text(root, "DAMAGE", .9f, new Color(1, .8f, .4f)); h.transform.localPosition = DummyAt + Vector3.up * 1.95f; h.transform.localRotation = Quaternion.Euler(0, 34, 0); dpsText = h; }
         static void Teach(float dt)
         {
-            var r = Rig.I; var v = (r.head - lastP).Flat(); lastP = r.head; if (v.magnitude < 1 && r.anchored) moved += v.magnitude; if (moved > 5) did[0] = true; if (!r.grounded && r.airTime > .30f) did[1] = true; if (dummy != null && Run.stat.dealt > 0) did[2] = true; if (Run.stat.slams > 0) did[3] = true; if (Run.stat.specials > 0) did[4] = true; int n = 0; string s = ""; for (int i = 0; i < 5; i++) { if (did[i]) n++; s += (did[i] ? "<color=#8BE36B>DONE</color>  <color=#8F8778>" : "<color=#FFD36B>" + (i + 1) + ".</color>  <color=#FFF0CC>") + Step(i) + "</color>\n"; } if (Save.D.tutorial) s = UI.Help; if (how && how.text != s) { how.text = s; how.fontSize = Save.D.tutorial ? .275f : .39f; } if (n == 5 && !Save.D.tutorial) { Save.D.tutorial = true; Save.D.golden += 3; Save.Dirty(); Snd.Jingle("j_clear"); UI.Toast("SCHOOL'S OUT!", "+3 golden bananas. The temple is waiting", 4, new Color(1, .85f, .3f)); }
+            var r = Rig.I; var v = (r.head - lastP).Flat(); lastP = r.head; if (v.magnitude < 1 && r.anchored) moved += v.magnitude; if (moved > 5) did[0] = true; if (!r.grounded && r.airTime > .30f) did[1] = true; if (dummy != null && Run.stat.dealt > 0) did[2] = true; if (Run.stat.slams > 0) did[3] = true; if (Run.stat.specials > 0) did[4] = true; int n = 0; string s = ""; for (int i = 0; i < 5; i++) { if (did[i]) n++; s += (did[i] ? "<color=#8BE36B>DONE</color>  <color=#8F8778>" : "<color=#FFD36B>" + (i + 1) + ".</color>  <color=#FFF0CC>") + Step(i) + "</color>\n"; } if (Save.D.tutorial) s = UI.Help; if (how && how.text != s) { how.text = s; how.fontSize = Save.D.tutorial ? .262f : .39f; } if (n == 5 && !Save.D.tutorial) { Save.D.tutorial = true; Save.D.golden += 3; Save.Dirty(); Snd.Jingle("j_clear"); UI.Toast("SCHOOL'S OUT!", "+3 golden bananas. The temple is waiting", 4, new Color(1, .85f, .3f)); }
             dpsT += dt; if (Run.stat.dealt > dps) { dps = Run.stat.dealt; if (dpsT > 3) { beganAt = Time.time; dpsShown = dps; } dpsT = 0; } if (dpsText) { string q = dpsT < 4 && dps > dpsShown ? Mathf.RoundToInt((dps - dpsShown) / Mathf.Max(1, Time.time - beganAt)) + " per second" : "PRACTICE"; if (dpsText.text != q) dpsText.text = q; } if (Run.stat.dealt < dps) { dps = dpsShown = Run.stat.dealt; }
         }
         static void Tower()
@@ -92,7 +95,7 @@ namespace BB
 
         public static void Tick(float dt)
         {
-            if (!root) return; FriendsTick(); Teach(dt); LobbyTick(dt); if (!root || Run.phase != Phase.Camp) return; if (U.P(dt * 7)) { var p = Rig.I.head + U.OnCircle(U.R(0, 6.3f), U.R(2, 9)); Fx.Emit(Fx.T.Glow, p.WithY(U.R(.3f, 2.4f)), UnityEngine.Random.insideUnitSphere * .25f, .05f, 2.6f, new Color(1, .9f, .35f)); } if (U.P(dt * 9)) Fx.Emit(Fx.T.Spark, new Vector3(U.P(.5f) ? 3.3f : -3.3f, 1f, 5f) + UnityEngine.Random.insideUnitSphere * .3f, Vector3.up * U.R(1.5f, 3) + UnityEngine.Random.insideUnitSphere * .4f, .035f, 1.1f, new Color(1, .6f, .2f)); if (Time.time > bounce) { var f = Rig.I.Feet; var s = new Vector3(-7.3f, 0, -8.9f); if ((f - s).Flat().magnitude < .75f && f.y < 1.15f && f.y > .2f && Rig.I.vel.y <= .5f) { bounce = Time.time + .35f; Rig.I.Launch(Vector3.ClampMagnitude(Rig.I.vel.Flat() * 1.25f, 4) + Vector3.up * 8.6f); Snd.Play("bounce", s, .9f); } }
+            if (!root) return; FriendsTick(); MachineTick(dt); Teach(dt); LobbyTick(dt); if (!root || Run.phase != Phase.Camp) return; if (U.P(dt * 7)) { var p = Rig.I.head + U.OnCircle(U.R(0, 6.3f), U.R(2, 9)); Fx.Emit(Fx.T.Glow, p.WithY(U.R(.3f, 2.4f)), UnityEngine.Random.insideUnitSphere * .25f, .05f, 2.6f, new Color(1, .9f, .35f)); } if (U.P(dt * 9)) Fx.Emit(Fx.T.Spark, new Vector3(U.P(.5f) ? 3.3f : -3.3f, 1f, 5f) + UnityEngine.Random.insideUnitSphere * .3f, Vector3.up * U.R(1.5f, 3) + UnityEngine.Random.insideUnitSphere * .4f, .035f, 1.1f, new Color(1, .6f, .2f)); if (Time.time > bounce) { var f = Rig.I.Feet; var s = new Vector3(-7.3f, 0, -8.9f); if ((f - s).Flat().magnitude < .75f && f.y < 1.15f && f.y > .2f && Rig.I.vel.y <= .5f) { bounce = Time.time + .35f; Rig.I.Launch(Vector3.ClampMagnitude(Rig.I.vel.Flat() * 1.25f, 4) + Vector3.up * 8.6f); Snd.Play("bounce", s, .9f); } }
             // walking into the gate starts a run too
             var h = Rig.I.head; if (Net.IsHost && Mathf.Abs(h.x) < 1.4f && h.z > 12.7f && h.y < 3 && !startAsked && Run.phase == Phase.Camp) { startAsked = true; Run.Begin(false); }
         }

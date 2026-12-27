@@ -7,7 +7,10 @@ namespace BB
     /// <summary>Numbers used everywhere.</summary>
     public static class K
     {
-        public const string Version = "1.0.0";
+        /// <summary>Only games that speak the same language can play together. This changes when the messages between headsets change.</summary>
+        public const string Version = "1.1.0";
+        /// <summary>The version players see, and the number that has to go up with every new file for the store.</summary>
+        public const string Release = "1.1.0"; public const int Build = 2;
         public const int World = 8, Barrier = 9, Climb = 10;
         public const int Solid = 1 << World | 1 << Barrier, HandMask = Solid | 1 << Climb, Sight = 1 << World;
         public const float Tile = 2f, Grid = 26f, WallH = 4.4f;
@@ -77,7 +80,7 @@ namespace BB
         public static void Init()
         {
             meshes.Clear(); tex.Clear(); clips.Clear(); shaders.Clear(); mats.Clear();
-            foreach (var kit in new[] { "Items", "Props", "Hall", "Gear" }) foreach (var m in Resources.LoadAll<Mesh>("Models/" + kit)) meshes[m.name] = m; foreach (var c in Resources.LoadAll<AudioClip>("Audio")) clips[c.name] = c;
+            foreach (var kit in new[] { "Items", "Props", "Hall", "Gear", "Machine" }) foreach (var m in Resources.LoadAll<Mesh>("Models/" + kit)) meshes[m.name] = m; foreach (var c in Resources.LoadAll<AudioClip>("Audio")) clips[c.name] = c;
             font = Resources.Load<TMPro.TMP_FontAsset>("Fonts/Bangers"); if (!font) font = TMPro.TMP_Settings.defaultFontAsset; else { fontOut = Resources.Load<Material>("Fonts/Bangers Outline"); fontOver = Resources.Load<Material>("Fonts/Bangers Over"); }
         }
         public static Mesh Mesh(string n) { if (!meshes.TryGetValue(n, out var m)) { Debug.LogError("Missing model " + n); meshes[n] = m = Shapes.Cube; } return m; }
@@ -193,6 +196,8 @@ namespace BB
         public int[] up = new int[12]; public int[] kindKills = new int[24]; public int[] worn = new int[4]; public int level = 1, xp, xpTotal, realms = 1, invites, events, thieves; public string uid = "";
         public List<int> weapons = new List<int> { 0, 1 }; public List<int> feats = new List<int>(); public List<int> hats = new List<int> { 0 }; public List<int> seenBoons = new List<int>(), gear = new List<int>(), seenGear = new List<int>(), relics = new List<int>(), seenKinds = new List<int>();
         public FriendData friends = new FriendData();
+        /// <summary>The last code you typed, and the key for online play. The key is empty until you play online for the first time.</summary>
+        public string myCode = "", online = ""; public int net;
         public int startWeapon = 1, fur, hat; public string name = "";
         public bool tutorial;
         // settings

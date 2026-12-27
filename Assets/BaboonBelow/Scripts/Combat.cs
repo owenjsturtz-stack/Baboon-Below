@@ -8,7 +8,7 @@ namespace BB
     {
         public float dmg, knock, burn, chill, stun; public Vector3 dir; public bool crit, thrown, slam, back; public int by;
         public void Write(Buf b) { b.F(dmg).S((int)(knock * 100)).S((int)(burn * 100)).S((int)(chill * 100)).S((int)(stun * 100)).V(dir).B((crit ? 1 : 0) | (thrown ? 2 : 0) | (slam ? 4 : 0) | (back ? 8 : 0)); }
-        public static HitInfo Read(Buf b) { var h = new HitInfo { dmg = b.F(), knock = b.S() / 100f, burn = b.S() / 100f, chill = b.S() / 100f, stun = b.S() / 100f, dir = b.V() }; int f = b.B(); h.crit = (f & 1) != 0; h.thrown = (f & 2) != 0; h.slam = (f & 4) != 0; h.back = (f & 8) != 0; return h; }
+        public static HitInfo Read(Buf b) { float d = b.F(); var h = new HitInfo { dmg = d >= 0 && d < 1e6f ? d : 0, knock = b.S() / 100f, burn = b.S() / 100f, chill = b.S() / 100f, stun = b.S() / 100f, dir = b.V() }; int f = b.B(); h.crit = (f & 1) != 0; h.thrown = (f & 2) != 0; h.slam = (f & 4) != 0; h.back = (f & 8) != 0; return h; }
     }
 
     /// <summary>One hand of the local player: swinging, throwing, specials.</summary>

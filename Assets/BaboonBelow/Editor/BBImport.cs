@@ -8,7 +8,7 @@ namespace BB.EditorTools
     {
         bool Ours => assetPath.Contains("/BaboonBelow/");
         public override uint GetVersion() => 8;
-        static bool Kit(string n) => n == "Props" || n == "Items" || n == "Hall" || n == "Gear";
+        static bool Kit(string n) => n == "Props" || n == "Items" || n == "Hall" || n == "Gear" || n == "Machine";
         void OnPreprocessTexture()
         {
             if (!Ours || !assetPath.Contains("/Tex/")) return; var t = (TextureImporter)assetImporter; string n = System.IO.Path.GetFileNameWithoutExtension(assetPath); bool data = n.EndsWith("_n") || n == "fx_noise", fx = n.StartsWith("fx_") && n != "fx_noise" || n == "icons"; int size = n.StartsWith("Props_") || n.StartsWith("Items_") || n.StartsWith("Hall_") || n.StartsWith("Gear_") ? 4096 : fx || n == "fx_noise" || n == "detail_n" ? 1024 : 2048;

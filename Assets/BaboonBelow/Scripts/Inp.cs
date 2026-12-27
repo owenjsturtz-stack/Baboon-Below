@@ -13,6 +13,9 @@ namespace BB
         public enum Mode { XR, Desktop, Bot }
         public static Mode mode = Mode.Desktop;
         public static HandIn L, R; public static Vector3 headPos = new Vector3(0, 1.2f, 0); public static Quaternion headRot = Quaternion.identity; public static bool menu, menuDown, click, swapBack; static bool menuWas;
+        /// <summary>The headset's own menu is in front of the game, or nobody wears the headset. Your hands belong to that menu now, so the game hides them and does not listen.</summary>
+        public static bool away; static Vector3 wasL, wasR; static float aliveAt; static bool Focused() { try { return UnityEngine.XR.OpenXR.OpenXRUtility.IsSessionFocused; } catch { return true; } }
+        static HandIn Calm(HandIn h) { h.trig = 0; h.a = h.b = false; h.stick = Vector2.zero; return h; }
         /// <summary>From how the headset reports a held controller to "fingers forward, thumb up".</summary>
         public static readonly Quaternion GripFix = Quaternion.Euler(60, 0, 0);
         class XRHand { public InputAction pos, rot, grip, trig, a, b, stick, haptic; }
@@ -34,7 +37,7 @@ namespace BB
         public static bool HeadsetComing() { var s = UnityEngine.XR.Management.XRGeneralSettings.Instance; return s && s.Manager && s.Manager.activeLoader != null; }
         public static void Init(Camera cam, Mode m)
         {
-            mode = m; if (m != Mode.XR) return;
+            mode = m; away = false; if (m != Mode.XR) return;
             xl = MakeHand("LeftHand"); xr = MakeHand("RightHand"); hp = Act("Vector3", "<XRHMD>/centerEyePosition"); hr = Act("Quaternion", "<XRHMD>/centerEyeRotation"); menuA = Act("Button", "<XRController>{LeftHand}/{MenuButton}", "<XRController>{LeftHand}/menu");
             tpd = cam.gameObject.AddComponent<TrackedPoseDriver>(); tpd.positionInput = new InputActionProperty(hp); tpd.rotationInput = new InputActionProperty(hr); tpd.trackingType = TrackedPoseDriver.TrackingType.RotationAndPosition; tpd.updateType = TrackedPoseDriver.UpdateType.UpdateAndBeforeRender; tpd.ignoreTrackingState = true;
             var subs = new List<UnityEngine.XR.XRInputSubsystem>(); SubsystemManager.GetSubsystems(subs); foreach (var s in subs) s.TrySetTrackingOriginMode(UnityEngine.XR.TrackingOriginModeFlags.Floor);
@@ -48,7 +51,8 @@ namespace BB
         {
             if (mode == Mode.XR)
             {
-                L = Read(xl, L); R = Read(xr, R); var p = hp.ReadValue<Vector3>(); if (p != Vector3.zero) headPos = p; var q = hr.ReadValue<Quaternion>(); if (q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w > .5f) headRot = q; menu = menuA.IsPressed();
+                // hands that still move are certainly ours, whatever the headset says
+                Vector3 nl = xl.pos.ReadValue<Vector3>(), nr = xr.pos.ReadValue<Vector3>(); if (nl != wasL || nr != wasR) { wasL = nl; wasR = nr; aliveAt = Time.unscaledTime; } away = !Focused() && Time.unscaledTime - aliveAt > .15f; if (away) { L = Calm(L); R = Calm(R); } else { L = Read(xl, L); R = Read(xr, R); } var p = hp.ReadValue<Vector3>(); if (p != Vector3.zero) headPos = p; var q = hr.ReadValue<Quaternion>(); if (q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w > .5f) headRot = q; menu = !away && menuA.IsPressed();
             }
             else if (mode == Mode.Desktop) Desk(cam, dt);
             else Bot.Drive(dt);

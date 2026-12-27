@@ -24,7 +24,7 @@ namespace BB
         public static Player Get(int id) { foreach (var p in All) if (p.id == id) return p; return null; }
         public int id, fur, hat, level = 1; public string name, uid = ""; public readonly int[] worn = new int[4]; public bool local, down; public float hp = 100, maxHp = 100, invul, iceReady, novaReady, downAt, reviveT, lastSeen, hurtAt = -9, regenAt; public Baboon body;
         public Vector3 head, vel; public Quaternion headRot = Quaternion.identity; public readonly Vector3[] hand = new Vector3[2]; public readonly Quaternion[] handRot = { Quaternion.identity, Quaternion.identity }; public readonly int[] pack = { 0, 1 }; public readonly bool[] drawn = new bool[2]; readonly float[] grip = new float[2], trig = new float[2];
-        Vector3 tHead; Quaternion tHeadRot = Quaternion.identity; readonly Vector3[] tHand = new Vector3[2]; readonly Quaternion[] tRot = { Quaternion.identity, Quaternion.identity }; readonly WeaponView[] view = new WeaponView[2]; TMPro.TextMeshPro tag; Transform root; float sendAt; bool got; public Transform shadow;
+        struct Pose { public float t; public Vector3 h, a, b; public Quaternion hr, ar, br; } readonly Pose[] past = new Pose[12]; int pasts, lastMs; float stamp, shift, late, gap, delay; public string Lag => "delay " + (delay * 1000).ToString("0") + " ms, uneven " + (late * 1000).ToString("0") + " ms, every " + (gap * 1000).ToString("0") + " ms"; readonly WeaponView[] view = new WeaponView[2]; TMPro.TextMeshPro tag; Transform root; bool got; public Transform shadow;
         public Vector3 Chest => head + Vector3.down * .24f; public Vector3 Feet => local ? Rig.I.Feet : head + Vector3.down * .64f; public bool Alive => !down;
 
         public static Player Add(int id, bool local)
@@ -35,14 +35,14 @@ namespace BB
         }
         static Material blob; public static Material Blob { get { if (!blob) { blob = new Material(Res.Fx("fx_blob", false)); blob.SetColor(P.Color, new Color(0, 0, 0, .62f)); } return blob; } }
         public static void Remove(int id) { var p = Get(id); if (p == null) return; All.Remove(p); p.body.Destroy(); Object.Destroy(p.root.gameObject); if (Me == p) Me = null; }
-        public void SetInfo(string n, int fur, int hat) { name = string.IsNullOrEmpty(n) ? "Baboon " + (id + 1) : n; this.fur = Mathf.Clamp(fur, 0, Cosmetics.Furs.Length - 1); this.hat = hat; Dress(); if (tag) tag.text = name; }
+        public void SetInfo(string n, int fur, int hat) { name = string.IsNullOrEmpty(n) ? "Baboon " + (id + 1) : n; this.fur = Mathf.Clamp(fur, 0, Cosmetics.Furs.Length - 1); this.hat = Mathf.Clamp(hat, 0, Cosmetics.Hats.Length - 1); Dress(); if (tag) tag.text = name; }
         /// <summary>Shows fur, hat and armor on the body.</summary>
         public void Dress() { if (local) { for (int i = 0; i < 4; i++) worn[i] = Save.D.worn[i]; level = Save.D.level; uid = Save.D.uid; } var f = Cosmetics.Furs[fur]; body.Look(f.c, f.tint, worn[0] != 0 ? 0 : hat); body.Wear(worn); }
         /// <summary>Name, looks, armor and level in one go, for the others.</summary>
         public static Buf WriteLook(Buf b, string name, int fur, int hat, int level, string uid, int[] worn) { b.T(name).B(fur).B(hat).B(Mathf.Min(255, level)).T(uid); for (int i = 0; i < 4; i++) b.I(worn[i]); return b; }
         public Buf WriteLook(Buf b) => WriteLook(b, name, fur, hat, level, uid, worn);
         public static void SkipLook(Buf b) { b.T(); b.B(); b.B(); b.B(); b.T(); for (int i = 0; i < 4; i++) b.I(); }
-        public void ReadLook(Buf b) { string n = b.T(); int f = b.B(), h = b.B(); level = Mathf.Max(1, b.B()); uid = b.T(); for (int i = 0; i < 4; i++) worn[i] = b.I(); SetInfo(n, f, h); }
+        public void ReadLook(Buf b) { string n = b.T(); int f = b.B(), h = b.B(); level = Mathf.Max(1, b.B()); uid = b.T(); for (int i = 0; i < 4; i++) worn[i] = b.I(); SetInfo(Social.Clean(n), f, h); }
         public void SendInfo() { if (local) Dress(); Net.Others(WriteLook(Net.Begin(Ev.Info).B(id))); }
 
         // ---------- each frame
@@ -51,29 +51,58 @@ namespace BB
             if (local)
             {
                 var r = Rig.I; head = r.head; headRot = r.headRot; vel = r.vel; for (int i = 0; i < 2; i++) { hand[i] = r.hands[i].pos; handRot[i] = r.hands[i].rot; grip[i] = r.hands[i].gripV; trig[i] = r.hands[i].trigV; pack[i] = BB.Me.wpn[i].Pack; drawn[i] = Arms.I.arm[i].Drawn; }
-                maxHp = BB.Me.MaxHp; if (hp > maxHp) hp = maxHp; if (Net.Online && Time.unscaledTime > sendAt) { sendAt = Time.unscaledTime + .05f; Net.Others(WritePose(Net.Begin(Ev.Pose)), false); }
+                maxHp = BB.Me.MaxHp; if (hp > maxHp) hp = maxHp; if (Net.Online && Net.Beat && Moved()) Net.Others(WritePose(Net.Begin(Ev.Pose)), false);
             }
             else
             {
-                if (!got) return; float k = U.Damp(17, dt); var o = head; if ((tHead - head).sqrMagnitude > 9) k = 1; head = Vector3.Lerp(head, tHead, k); headRot = Quaternion.Slerp(headRot, tHeadRot, k); for (int i = 0; i < 2; i++) { hand[i] = Vector3.Lerp(hand[i], tHand[i], k); handRot[i] = Quaternion.Slerp(handRot[i], tRot[i], k); } if (dt > 0) vel = Vector3.Lerp(vel, (head - o) / dt, .2f);
+                if (!got) return; var o = head; Replay(); if (dt > 0) vel = Vector3.Lerp(vel, (head - o) / dt, .2f);
             }
         }
         public void Late(float dt)
         {
-            if (!local && !got) return; bool vis = !(local && Tests.hideMe); body.Show(vis); if (!vis) { foreach (var v in view) if (v.t.gameObject.activeSelf) v.t.gameObject.SetActive(false); shadow.gameObject.SetActive(false); return; } Vector4 F(int i) => new Vector4(Mathf.Max(grip[i], drawn[i] ? 1 : 0) * .9f, Mathf.Max(trig[i], drawn[i] ? .8f : grip[i] * .85f), Mathf.Max(grip[i], drawn[i] ? 1 : 0), 0);
+            if (!local && !got) return; bool vis = !(local && (Tests.hideMe || Inp.away)); body.Show(vis); if (!vis) { foreach (var v in view) if (v.t.gameObject.activeSelf) v.t.gameObject.SetActive(false); shadow.gameObject.SetActive(false); return; } Vector4 F(int i) => new Vector4(Mathf.Max(grip[i], drawn[i] ? 1 : 0) * .9f, Mathf.Max(trig[i], drawn[i] ? .8f : grip[i] * .85f), Mathf.Max(grip[i], drawn[i] ? 1 : 0), 0);
             body.Pose(head, down && !local ? headRot * Quaternion.Euler(0, 0, 60) : headRot, hand[0], handRot[0], hand[1], handRot[1], F(0), F(1), dt); float size = local ? Arms.Size : 1; for (int i = 0; i < 2; i++) { view[i].Set(pack[i]); view[i].Pose(hand[i], handRot[i], i == 0 ? -1 : 1, drawn[i] && !down, size, dt); }
             float gy = World.GroundY(head); float h = head.y - gy; shadow.position = new Vector3(head.x, gy + .03f, head.z) - Flat(headRot) * .06f; float sz = .62f + h * .12f; shadow.localScale = new Vector3(sz, 1, sz); shadow.gameObject.SetActive(h < 5 && gy > -1);
             if (tag) { tag.transform.position = head + Vector3.up * .42f; var d = tag.transform.position - Rig.I.head; if (d.sqrMagnitude > .01f) tag.transform.rotation = Quaternion.LookRotation(d); tag.color = down ? new Color(1, .3f, .25f) : hp < maxHp * .35f ? new Color(1, .7f, .3f) : Color.white; tag.text = down ? name + "\n<size=70%>DOWN! Touch to help" : name + "\n<size=60%><color=#FFD98A>Level " + level + "  " + Hero.Title(level); }
         }
         static Vector3 Flat(Quaternion q) => (q * Vector3.forward).Flat().normalized;
+        Pose told; int toldMix; float toldAt;
+        /// <summary>Over the internet, somebody who sits still says so only twice a second.</summary>
+        bool Moved()
+        {
+            float t = Time.unscaledTime; int mix = ((pack[0] * 31 + pack[1]) * 31 + (int)hp) * 8 + (drawn[0] ? 1 : 0) + (drawn[1] ? 2 : 0) + (down ? 4 : 0); if (Net.Wide && !Tests.glide && t - toldAt < .45f && mix == toldMix && (told.h - head).sqrMagnitude < .0001f && (told.a - hand[0]).sqrMagnitude < .0002f && (told.b - hand[1]).sqrMagnitude < .0002f && Quaternion.Angle(told.hr, headRot) < 2 && Quaternion.Angle(told.ar, handRot[0]) < 4 && Quaternion.Angle(told.br, handRot[1]) < 4) return false;
+            toldMix = mix; toldAt = t; told = new Pose { h = head, a = hand[0], b = hand[1], hr = headRot, ar = handRot[0], br = handRot[1] }; return true;
+        }
         public Buf WritePose(Buf b)
         {
-            b.V(head).Rot(headRot); for (int i = 0; i < 2; i++) b.V(hand[i]).Rot(handRot[i]).B((int)(Mathf.Clamp01(grip[i]) * 255)).B((int)(Mathf.Clamp01(trig[i]) * 255)).I(pack[i]).B(drawn[i]); return b.S((int)hp).S((int)maxHp).B(down);
+            var h = Tests.Glide(head); b.S((int)(Time.unscaledTimeAsDouble * 1000 % 65536)).V(h).Turn(headRot); for (int i = 0; i < 2; i++) { int w = pack[i] & 0x7FFFF | (drawn[i] ? 1 << 23 : 0) | (down ? 1 << 22 : 0); b.Near(hand[i] - head).Turn(handRot[i]).B(Mathf.RoundToInt(Mathf.Clamp01(grip[i]) * 15) | Mathf.RoundToInt(Mathf.Clamp01(trig[i]) * 15) << 4).S(w).B(w >> 16); } return b.S((int)hp).S((int)maxHp);
         }
         public void ReadPose(Buf b)
         {
-            tHead = b.V(); tHeadRot = b.Rot(); for (int i = 0; i < 2; i++) { tHand[i] = b.V(); tRot[i] = b.Rot(); grip[i] = b.B() / 255f; trig[i] = b.B() / 255f; pack[i] = b.I(); drawn[i] = b.Bool(); } hp = b.S(); maxHp = b.S(); down = b.Bool(); lastSeen = Time.unscaledTime;
-            if (!got) { got = true; head = tHead; headRot = tHeadRot; for (int i = 0; i < 2; i++) { hand[i] = tHand[i]; handRot[i] = tRot[i]; } }
+            float now = Time.unscaledTime; lastSeen = now; int ms = b.S() & 0xFFFF, d = (short)(ushort)(ms - lastMs); if (got && d <= 0 && d > -3000) return; var p = new Pose { h = b.V(), hr = b.Turn() }; p.a = p.b = p.h;
+            for (int i = 0; i < 2; i++) { var at = p.h + b.Near(); var q = b.Turn(); if (i == 0) { p.a = at; p.ar = q; } else { p.b = at; p.br = q; } int g = b.B(); grip[i] = (g & 15) / 15f; trig[i] = (g >> 4) / 15f; int w = b.S() & 0xFFFF; w |= b.B() << 16; pack[i] = w & 0x7FFFF; drawn[i] = (w & 1 << 23) != 0; down = (w & 1 << 22) != 0; } hp = b.S(); maxHp = b.S(); lastMs = ms;
+            if (!got || d <= 0 || d > 2500) { got = true; pasts = 0; stamp = 0; shift = now; gap = 1 / 15f; late = .02f; delay = .08f; }
+            else { stamp += d / 1000f; if (d < 220) gap = Mathf.Lerp(gap, d / 1000f, .1f); float off = now - stamp; shift = off < shift ? off : Mathf.Min(off, shift + d * .00002f); float l = off - shift; late = l > late ? Mathf.Lerp(late, l, .5f) : Mathf.Max(l, late * (1 - Mathf.Min(d, 300) * .0003f)); }
+            p.t = stamp; if (pasts == past.Length) { System.Array.Copy(past, 1, past, 0, pasts - 1); pasts--; } past[pasts++] = p;
+        }
+        /// <summary>
+        /// Messages do not arrive evenly. So we show the others a tiny moment late, exactly between two messages, and they move
+        /// smoothly. How late depends on how unevenly the messages come: about a tenth of a second over the internet.
+        /// </summary>
+        void Replay()
+        {
+            if (pasts == 0) return; float now = Time.unscaledTime; delay = Mathf.MoveTowards(delay, Mathf.Clamp(gap + late + .006f, .03f, .4f), Time.unscaledDeltaTime * .12f); float t = now - shift - delay; int i = pasts - 1; while (i > 0 && past[i].t > t) i--;
+            var a = past[i]; var b = i + 1 < pasts ? past[i + 1] : a; float k = b.t > a.t ? Mathf.Clamp01((t - a.t) / (b.t - a.t)) : 0; if (i == pasts - 1 && i > 0 && t > a.t && (a.h - past[i - 1].h).sqrMagnitude < 1) { b = a; a = past[i - 1]; k = b.t > a.t ? 1 + Mathf.Min(t - b.t, .05f) / (b.t - a.t) : 1; } if ((b.h - a.h).sqrMagnitude > 9) k = k < 1 ? 0 : 1;
+            head = Between(i, a.h, b.h, k, 0); headRot = Quaternion.SlerpUnclamped(a.hr, b.hr, k); hand[0] = Between(i, a.a, b.a, k, 1); hand[1] = Between(i, a.b, b.b, k, 2); handRot[0] = Quaternion.SlerpUnclamped(a.ar, b.ar, k); handRot[1] = Quaternion.SlerpUnclamped(a.br, b.br, k);
+        }
+
+        static Vector3 Of(in Pose p, int w) => w == 0 ? p.h : w == 1 ? p.a : p.b;
+        /// <summary>A swing is a curve and not a line of straight pieces, so the neighbours decide in which direction it passes each point.</summary>
+        Vector3 Between(int i, Vector3 a, Vector3 b, float k, int w)
+        {
+            if (k <= 0 || k >= 1 || i + 1 >= pasts) return Vector3.LerpUnclamped(a, b, k); float d = past[i + 1].t - past[i].t; if (d > .25f || d <= 0) return Vector3.Lerp(a, b, k); var line = (b - a) / d;
+            Vector3 Way(int n) { if (n < 1 || n + 1 >= pasts) return line; float q = past[n + 1].t - past[n - 1].t; if (q > .5f || q <= 0) return line; var v = (Of(past[n + 1], w) - Of(past[n - 1], w)) / q; return v.sqrMagnitude > 900 ? line : v; }
+            float k2 = k * k, k3 = k2 * k; return a * (2 * k3 - 3 * k2 + 1) + Way(i) * ((k3 - 2 * k2 + k) * d) + b * (3 * k2 - 2 * k3) + Way(i + 1) * ((k3 - k2) * d);
         }
 
         // ---------- health (only the owner decides about its own health)

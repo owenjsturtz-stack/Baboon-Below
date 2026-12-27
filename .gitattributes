@@ -39,5 +39,6 @@
 *.bytes filter=lfs diff=lfs merge=lfs -text
 "Assets/BaboonBelow/Preview/Camp picture.asset" filter=lfs diff=lfs merge=lfs -text
 
-# Pictures for the front page are small, so they are stored as normal files
+# Pictures for the front page and the website are small, so they are stored as normal files
 docs/pictures/*.jpg !filter !diff !merge -text
+docs/pictures/*.png !filter !diff !merge -text

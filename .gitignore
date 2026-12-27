@@ -42,3 +42,7 @@
 # Signing keys: never commit these
 *.keystore
 *.jks
+
+# The number of the online service is only written while building
+/Assets/BaboonBelow/Resources/online.txt
+/Assets/BaboonBelow/Resources/online.txt.meta

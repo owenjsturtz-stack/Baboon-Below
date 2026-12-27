@@ -38,7 +38,7 @@ namespace BB
         public Wpn(WK k, int rar = 0, int lvl = 0, Aff aff = Aff.None) { this.k = k; this.rar = rar; this.lvl = lvl; this.aff = aff; }
         public WeaponDef D => WeaponDef.All[(int)k];
         public int Pack => (int)k | rar << 4 | lvl << 7 | (int)aff << 11;
-        public static Wpn Unpack(int v) => new Wpn((WK)(v & 15), v >> 4 & 7, v >> 7 & 15, (Aff)(v >> 11 & 255));
+        public static Wpn Unpack(int v) => new Wpn((WK)(v & 15), Mathf.Min(4, v >> 4 & 7), v >> 7 & 15, (Aff)(v >> 11 & 255));
         public static readonly string[] RarName = { "Common", "Uncommon", "Rare", "Epic", "Legendary" };
         public static readonly Color[] RarCol = { new Color(.82f,.82f,.80f), new Color(.45f,.95f,.40f), new Color(.35f,.70f,1f), new Color(.80f,.45f,1f), new Color(1f,.70f,.20f) };
         public Color Col => RarCol[rar];

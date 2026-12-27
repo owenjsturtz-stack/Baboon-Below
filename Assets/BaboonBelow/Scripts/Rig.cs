@@ -10,6 +10,8 @@ namespace BB
         Vector3 lastLocal; bool has; readonly Vector3[] h = new Vector3[4]; int n;
         public Hand(int i) { this.i = i; side = i == 0 ? -1 : 1; }
         public float Speed => localVel.magnitude;
+        /// <summary>Forgets how the hand moved until now.</summary>
+        public void Forget() { has = touch = was = false; n = 0; for (int k = 0; k < 4; k++) h[k] = Vector3.zero; localVel = vel = Vector3.zero; }
         public Vector3 Fwd => rot * Vector3.forward;
         public void Read(HandIn q, float dt, Quaternion rootRot, Vector3 bodyVel)
         {
@@ -104,6 +106,8 @@ namespace BB
         }
 
         /// <summary>While the game is paused you can still look around and use your hands on the menu.</summary>
+        /// <summary>Your hands come back from the headset's menu. They start where they are now, so nothing counts as a swing or a push.</summary>
+        public void Wake() { foreach (var h in hands) { h.Forget(); h.raw = h.pos = Reach(h); if (h.climb) { h.grabAt = h.raw; continue; } if (Physics.CheckSphere(h.pos, HandR, K.HandMask)) h.pos = Chest; } }
         public void Still(float dt)
         {
             if (Inp.mode != Inp.Mode.XR) { camT.localPosition = Inp.headPos; camT.localRotation = Inp.headRot; } headRot = root.rotation * Inp.headRot; foreach (var h in hands) { h.Read(h.i == 0 ? Inp.L : Inp.R, Mathf.Max(dt, .001f), root.rotation, Vector3.zero); h.raw = root.TransformPoint((h.i == 0 ? Inp.L : Inp.R).pos); if (!h.climb) h.pos = h.raw; }

@@ -1,0 +1,72 @@
+# Baboon Below
+
+![The castle hall, with a baboon on the red carpet that leads to the glowing dungeon gate](docs/pictures/castle.jpg)
+
+Baboon Below is a VR dungeon adventure for Meta Quest. You are a baboon, and you move by pushing off the floor and walls with your hands, like in Gorilla Tag. Fight your way down, beat the Mandrill King and win back the golden banana.
+
+**[Download the game](../../releases/latest)** for Meta Quest 2, 3, 3S and Pro, or for a Windows PC with a VR headset.
+
+> This is the first version. It was tested on a PC with robot players, but not on a real headset yet.
+
+## The game
+
+The rooms, traps, enemies, loot and events change every time you go down. Between runs you return to the castle. There you spend golden bananas on upgrades that last, pick your starting weapon and put on the armor you found.
+
+- 4 worlds, 13 kinds of enemies and 4 bosses
+- 15 weapons with special moves
+- 38 boons that change how you fight
+- Secret rooms, climbing towers, lever puzzles and an arena
+- 36 achievements, a daily run, and curses if you want it harder
+- Up to 4 players on the same Wi-Fi
+
+| Mossy Crypt | Ember Forge |
+|:---:|:---:|
+| ![A slime in a mossy stone room](docs/pictures/mossy-crypt.jpg) | ![A dark tunnel with glowing lava cracks](docs/pictures/ember-forge.jpg) |
+| **Crystal Deep** | **Frozen Palace** |
+| ![A walking bomb and a hexer in a blue crystal cave](docs/pictures/crystal-deep.jpg) | ![A fight with a hexer on an icy marble floor](docs/pictures/frozen-palace.jpg) |
+| **The dungeon gate** | **Velvet Widow, one of the bosses** |
+| ![A stone baboon face with a golden portal in its mouth](docs/pictures/gate.jpg) | ![A giant purple spider, photographed in the castle hall](docs/pictures/widow.jpg) |
+
+## Install it on a Quest
+
+1. Turn on Developer Mode for your headset. [Meta explains how](https://developers.meta.com/horizon/documentation/android-apps/enable-developer-mode). Meta asks you to be at least 18 for this, so get a parent to help if you are younger.
+2. Download `BaboonBelow.apk` from the [release page](../../releases/latest).
+3. Connect the headset to your computer with a USB cable. Put it on and allow USB debugging.
+4. Open Meta's Developer Hub app on the computer and drag the APK file into the Device Manager. [Meta's guide](https://developers.meta.com/horizon/documentation/unity/ts-mqdh-deploy-build/) shows this step.
+5. In the headset, open the Library, choose **Unknown Sources** and start Baboon Below.
+
+## Play it on a PC with a VR headset
+
+1. Download `BaboonBelow-PC.zip` from the [release page](../../releases/latest) and unpack the whole file.
+2. Connect your headset to the PC with Quest Link, Air Link or SteamVR.
+3. Start `BaboonBelow.exe`. The window stays black for a few seconds first.
+
+The PC version needs a headset. There is no keyboard and mouse mode in the download.
+
+## Controls
+
+| Action | How |
+|---|---|
+| Move | Push off the floor and walls with your hands |
+| Jump | Push down hard with both hands, or press A |
+| Climb | Hold GRIP on ivy, vines and climbing walls |
+| Turn | Right stick |
+| Fight | Hold GRIP to take out your weapon, then swing |
+| Throw | Let go while swinging, and the weapon flies back to you |
+| Special move | TRIGGER, after hitting things to charge it up |
+| Ground slam | Raise both hands, then smash the floor |
+| Parry | Hit an enemy at the moment it glints |
+| Swap weapons | Put your hand behind your shoulder and press GRIP |
+| Pause, settings and map | MENU button |
+
+If moving with your arms isn't for you, turn on stick walking in the menu. `HOW.TO.PLAY.txt` on the release page explains everything else.
+
+## Open the project in Unity
+
+1. Install [Git LFS](https://git-lfs.com) before you clone. The models, textures and sounds are about 1 GB.
+2. Open the folder with Unity 6000.7.1f1 and Android Build Support.
+3. Choose **Baboon Below > Open The Game Scene** in the menu bar and press Play.
+
+## Credits
+
+Made with Unity. The font is Bangers by Vernon Adams, used under the SIL Open Font License. This game is not connected with Gorilla Tag, Another Axiom or Meta.

@@ -1,0 +1,16 @@
+{
+    "name": "BaboonBelow",
+    "rootNamespace": "BB",
+    "references": [
+        "Unity.InputSystem",
+        "Unity.XR.OpenXR",
+        "Unity.XR.Management",
+        "Unity.TextMeshPro",
+        "Unity.Networking.Transport",
+        "Unity.Collections",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "autoReferenced": true,
+    "noEngineReferences": false
+}

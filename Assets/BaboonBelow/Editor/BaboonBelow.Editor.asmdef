@@ -1,0 +1,16 @@
+{
+    "name": "BaboonBelow.Editor",
+    "rootNamespace": "BB.EditorTools",
+    "references": [
+        "BaboonBelow",
+        "Unity.TextMeshPro",
+        "Unity.XR.OpenXR",
+        "Unity.XR.OpenXR.Editor",
+        "Unity.XR.Management",
+        "Unity.XR.Management.Editor",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "includePlatforms": [ "Editor" ],
+    "autoReferenced": true
+}

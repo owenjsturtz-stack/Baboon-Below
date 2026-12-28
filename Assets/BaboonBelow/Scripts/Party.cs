@@ -177,7 +177,7 @@ namespace BB
         static IEnumerator List() { asking = true; var r = new Reply(); yield return SignIn(r); if (r.Ok) { var l = new List<Game>(); yield return Find("S2", Pub, l, r); if (r.Ok) { l.RemoveAll(g => g.players >= K.MaxPlayers || g.id == lobby); l.Sort((a, b) => b.players != a.players ? b.players - a.players : a.born.CompareTo(b.born)); games.Clear(); games.AddRange(l); } } looked = true; if (!r.Ok && !busy) say = r.Why; else if (say == NoNet) say = ""; asking = false; Ping(); }
 
         // ---------- talking to the services
-        const string NoNet = "No internet connection";
+        internal const string NoNet = "No internet connection";
         sealed class Reply { public long code; public string text = ""; public bool Ok => code >= 200 && code < 300; public string Why => code == 0 ? NoNet : code == -2 ? "You are banned from online games" : code < 0 ? "Online play is switched off. You can change that under PRIVACY" : code == 429 ? "Too many tries. Wait a moment" : "The online service does not answer right now"; }
         [Serializable] class Val { public string value = ""; }
         [Serializable] class Bag { public Val code = new Val(), n = new Val(), w = new Val(), r = new Val(); }
@@ -204,7 +204,7 @@ namespace BB
             for (int i = 0; i < 2; i++)
             {
                 using (var q = Ask(verb, url, body, known, 8)) { yield return q.SendWebRequest(); r.code = q.result == UnityWebRequest.Result.ConnectionError ? 0 : q.responseCode; r.text = q.downloadHandler.text ?? ""; if (r.Ok) Bans.Clock(q.GetResponseHeader("Date")); }
-                if (Main.testing) Tests.Say("WEB " + verb + " " + url.Replace(Auth, "auth/").Replace(Rly, "relay/").Replace(Lob, "lobby/").Replace(Cloud + Project + "/players/" + Owner.Board, "shelf") + " " + r.code + (r.Ok ? "" : " " + r.text)); if (r.code == 401 && known && !signing && i == 0) { token = ""; var s = new Reply(); yield return SignIn(s); if (!s.Ok) yield break; continue; } if (r.code != 429 && r.code < 500) yield break; yield return new WaitForSecondsRealtime(1.6f);
+                if (Main.testing) Tests.Say("WEB " + verb + " " + url.Replace(Auth, "auth/").Replace(Rly, "relay/").Replace(Lob, "lobby/").Replace(Cloud + Project + "/players/" + Owner.Board, "shelf").Replace(Cloud + Project + "/players/", "room/") + " " + r.code + (r.Ok ? "" : " " + r.text)); if (r.code == 401 && known && !signing && i == 0) { token = ""; var s = new Reply(); yield return SignIn(s); if (!s.Ok) yield break; continue; } if (r.code != 429 && r.code < 500) yield break; yield return new WaitForSecondsRealtime(1.6f);
             }
         }
         /// <summary>Every headset gets a number from Unity, without any name or account. Without a number there is no online play.</summary>

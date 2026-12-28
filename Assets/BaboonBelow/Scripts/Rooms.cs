@@ -8,7 +8,7 @@ namespace BB
     public enum Fe { None, GoldenHour, BloodMoon, FeatherFall, LightsOut, Feast, Swarm }
     public static class Events
     {
-        static readonly (string name, string what, Color c)[] all = { ("", "", Color.white), ("GOLDEN HOUR", "Bananas are worth double on this floor", new Color(1, .82f, .3f)), ("BLOOD MOON", "Enemies hit harder but drop armor more often", new Color(1, .35f, .3f)), ("FEATHER FALL", "Everything is light. Jump high and float", new Color(.6f, .9f, 1)), ("LIGHTS OUT", "The torches are dim, the treasure is better", new Color(.7f, .6f, 1)), ("BANANA FEAST", "Hearts fall out of everybody you beat", new Color(.6f, 1, .5f)), ("THE SWARM", "Twice as many enemies, but they are weaker", new Color(1, .65f, .3f)) };
+        static readonly (string name, string what, Color c)[] all = { ("", "", Color.white), ("GOLDEN HOUR", "Bananas are worth double on this floor", new Color(1, .82f, .3f)), ("BLOOD MOON", "Enemies hit harder but drop armor more often", new Color(1, .35f, .3f)), ("FEATHER FALL", "Everything is light. Push off and float", new Color(.6f, .9f, 1)), ("LIGHTS OUT", "The torches are dim, the treasure is better", new Color(.7f, .6f, 1)), ("BANANA FEAST", "Hearts fall out of everybody you beat", new Color(.6f, 1, .5f)), ("THE SWARM", "Twice as many enemies, but they are weaker", new Color(1, .65f, .3f)) };
         public static Fe now; public static Color Col => all[(int)now].c; public static string Name => all[(int)now].name;
         /// <summary>Everyone with the same seed gets the same event.</summary>
         public static void Roll(int seed, int floor) { now = Fe.None; if (floor > 0) { var r = new Rng(seed * 17 + floor * 313 + 9); if (r.P(.42f)) now = (Fe)(1 + r.I(6)); } Apply(); }

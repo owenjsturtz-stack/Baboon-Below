@@ -8,11 +8,12 @@ namespace BB
     public static class K
     {
         /// <summary>Only games that speak the same language can play together. This changes when the messages between headsets change.</summary>
-        public const string Version = "1.2.0";
+        public const string Version = "1.2.1-test";
         /// <summary>The version players see, and the number that has to go up with every new file for the store.</summary>
-        public const string Release = "1.2.0"; public const int Build = 4;
-        public const int World = 8, Barrier = 9, Climb = 10;
-        public const int Solid = 1 << World | 1 << Barrier, HandMask = Solid | 1 << Climb, Sight = 1 << World;
+        public const string Release = "1.2.1-test"; public const int Build = 5;
+        /// <summary>Small things are only for the hands. Your body walks over them and monsters see past them.</summary>
+        public const int World = 8, Barrier = 9, Climb = 10, Small = 11;
+        public const int Solid = 1 << World | 1 << Barrier, HandMask = Solid | 1 << Climb | 1 << Small, Sight = 1 << World;
         public const float Tile = 2f, Grid = 26f, WallH = 4.4f;
         public const int MaxPlayers = 4;
     }
@@ -70,7 +71,8 @@ namespace BB
     /// <summary>Loads models, textures, sounds and shaders once and keeps them.</summary>
     public static class Res
     {
-        static readonly Dictionary<string, Mesh> meshes = new Dictionary<string, Mesh>();
+        static readonly Dictionary<string, Mesh> meshes = new Dictionary<string, Mesh>(); static readonly Dictionary<string, string> kits = new Dictionary<string, string>(); /// <summary>The set of models one belongs to, for example Props or Hall.</summary>
+        public static string KitOf(string n) => kits.TryGetValue(n, out var k) ? k : "";
         static readonly Dictionary<string, Texture2D> tex = new Dictionary<string, Texture2D>();
         static readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
         static readonly Dictionary<string, Shader> shaders = new Dictionary<string, Shader>();
@@ -80,9 +82,13 @@ namespace BB
         public static void Init()
         {
             meshes.Clear(); tex.Clear(); clips.Clear(); shaders.Clear(); mats.Clear();
-            foreach (var kit in new[] { "Items", "Props", "Hall", "Gear", "Machine", "Owner" }) foreach (var m in Resources.LoadAll<Mesh>("Models/" + kit)) meshes[m.name] = m; foreach (var c in Resources.LoadAll<AudioClip>("Audio")) clips[c.name] = c;
+            foreach (var kit in new[] { "Items", "Props", "Hall", "Gear", "Machine", "Owner", "Decor", "Staff" }) foreach (var m in Resources.LoadAll<Mesh>("Models/" + kit)) { meshes[m.name] = m; kits[m.name] = kit; } foreach (var c in Resources.LoadAll<AudioClip>("Audio")) clips[c.name] = c;
             font = Resources.Load<TMPro.TMP_FontAsset>("Fonts/Bangers"); if (!font) font = TMPro.TMP_Settings.defaultFontAsset; else { fontOut = Resources.Load<Material>("Fonts/Bangers Outline"); fontOver = Resources.Load<Material>("Fonts/Bangers Over"); }
         }
+        /// <summary>Whether a model or a texture is there at all.</summary>
+        public static bool Has(string n) => meshes.ContainsKey(n); public static bool HasTex(string n) { if (!tex.TryGetValue(n, out var t)) { t = Resources.Load<Texture2D>("Tex/" + n); if (!t) return false; tex[n] = t; } return t; }
+        /// <summary>False only in tests without a graphics chip.</summary>
+        public static readonly bool Draws = SystemInfo.supportsInstancing;
         public static Mesh Mesh(string n) { if (!meshes.TryGetValue(n, out var m)) { Debug.LogError("Missing model " + n); meshes[n] = m = Shapes.Cube; } return m; }
         public static Texture2D Tex(string n) { if (!tex.TryGetValue(n, out var t)) { t = Resources.Load<Texture2D>("Tex/" + n); if (!t) Debug.LogError("Missing texture " + n); tex[n] = t; } return t; }
         public static AudioClip Clip(string n) { if (!clips.TryGetValue(n, out var t)) { t = Resources.Load<AudioClip>("Audio/" + n); if (!t) Debug.LogError("Missing sound " + n); clips[n] = t; } return t; }
@@ -94,7 +100,7 @@ namespace BB
         public static Material Char(string set, bool unique = false)
         {
             string k = "char/" + set; if (!unique && mats.TryGetValue(k, out var m)) return m;
-            m = new Material(Shader("Char")) { name = set, enableInstancing = true }; m.SetTexture(P.Main, Tex(set + "_a")); m.SetTexture(P.Pack, Tex(set + "_n")); if (set == "Props" || set == "Hall") Detail(m); if (!unique) mats[k] = m; return m;
+            m = new Material(Shader("Char")) { name = set, enableInstancing = true }; m.SetTexture(P.Main, Tex(set + "_a")); m.SetTexture(P.Pack, Tex(set + "_n")); if (set == "Props" || set == "Hall" || set == "Decor") Detail(m); if (!unique) mats[k] = m; return m;
         }
         public static Material Flat(Color c, float glow = 0)
         {
@@ -201,7 +207,7 @@ namespace BB
         public int startWeapon = 1, fur, hat; public string name = "";
         public bool tutorial;
         // settings
-        public float music = .6f, sfx = 1f, vignette = .5f, weaponPitch = 45f; public int turn = 1; public int res; public bool stickMove = false, hud = true, leftHanded, toggle, easy, numbers = true, haptics = true;
+        public float music = .6f, sfx = 1f, vignette = .5f, weaponPitch = 45f; public int turn = 1; public int res; public bool hud = true, leftHanded, toggle, easy, numbers = true, haptics = true, badge = true;
         public RunSave run = new RunSave();
     }
     /// <summary>People you know. Kept on this headset.</summary>
@@ -225,7 +231,7 @@ namespace BB
             if (D == null) D = new SaveData();
             if (D.up == null || D.up.Length < 12) Array.Resize(ref D.up, 12); if (D.kindKills == null || D.kindKills.Length < 24) Array.Resize(ref D.kindKills, 24); if (D.worn == null || D.worn.Length < 4) Array.Resize(ref D.worn, 4); D.level = Mathf.Max(1, D.level); D.realms |= 1; if (D.friends == null) D.friends = new FriendData(); if (string.IsNullOrEmpty(D.uid)) { D.uid = Guid.NewGuid().ToString("N").Substring(0, 12); Dirty(); }
             // people who played the first version: arms only from now on, and no free levels lost
-            if (D.version < 2) { D.version = 2; D.stickMove = false; if (D.bestFloor >= 3) D.realms |= 2; if (D.bestFloor >= 5) D.realms |= 4; Dirty(); }
+            if (D.version < 2) { D.version = 2; if (D.bestFloor >= 3) D.realms |= 2; if (D.bestFloor >= 5) D.realms |= 4; Dirty(); }
             if (D.run == null) D.run = new RunSave(); if (D.weapons.Count == 0) { D.weapons.Add(0); D.weapons.Add(1); }
         }
         public static void Dirty() { if (dirtyAt < 0) dirtyAt = UnityEngine.Time.unscaledTime + 1.5f; }

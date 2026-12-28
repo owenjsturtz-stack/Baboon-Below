@@ -28,7 +28,7 @@ namespace BB
             if (who != null && Player.Get(who.id) != who) { gone = Owner.met.Find(m => m.uid == who.uid); who = null; if (page == "player" || page == "ban" && gone == null) page = "players"; }
             if (Time.unscaledTime < keyAt) return; keyAt = Time.unscaledTime + .1f; string k = Key(); if (k != key) Draw(); if (foot && page == "bans") { string s = Bans.state; if (foot.text != s) foot.text = s; }
         }
-        static string Key() { string k = page + first + sure + why + "/" + Owner.changes + "/" + Bans.changes + "/" + (int)Net.role + Owner.moon; foreach (var p in Player.All) k += "," + p.id + p.name + p.knows; return k; }
+        static string Key() { string k = page + first + sure + why + "/" + Owner.changes + "/" + Bans.changes + "/" + Staff.changes + "/" + (int)Net.role + Owner.moon; foreach (var p in Player.All) k += "," + p.id + p.name + p.knows; return k; }
 
         // ---------- drawing
         static void Clear() { for (int i = face.childCount - 1; i >= 0; i--) { var c = face.GetChild(i).gameObject; c.SetActive(false); U.Kill(c); } foot = null; }
@@ -36,6 +36,10 @@ namespace BB
         static Btn Switch(float col, float row, string s, Func<bool> on, Action a) => B(col, row, s + (on() ? "  ON" : "  OFF"), on() ? UI.Green : UI.Grey, a, false, .25f);
         static TextMeshPro Say(string s, float row, Color c, float size = .24f) => UI.Label(face, s, size, new Vector2(0, H * .5f - .105f - row * .064f), c, W * .92f);
         static void To(string p) { page = p; first = 0; sure = false; }
+        static int pick;
+        /// <summary>The list of all moderators, each with a button that takes the powers away.</summary>
+        static void Mods() { Head("MODERATORS"); for (int i = 0; i < Staff.Rooms; i++) { int k = i; bool on = Staff.Claimed(i); B(0, i, on ? Staff.Sign(i) : "ROOM " + (i + 1) + ": free", on ? UI.Blue : UI.Grey, () => { }, false, .24f); if (on) B(1, i, "UNMOD", UI.Red, () => { pick = k; To("unmod"); }); } Back("home"); Shut(); }
+        static void Unmod() { if (!Staff.Claimed(pick)) { To("mods"); Mods(); return; } Head("UNMOD " + Staff.Sign(pick).ToUpper() + "?"); B(0, .5f, "UNMOD AND UNDO THEIR BANS", UI.Red, () => { To("mods"); StaffUi.Unmod(pick, true); }, true, .24f); B(0, 1.6f, "UNMOD, KEEP THEIR BANS", UI.Red, () => { To("mods"); StaffUi.Unmod(pick, false); }, true, .24f); B(0, 3.0f, "NO", UI.Green, () => To("mods"), true); Shut(); }
         static void Back(string p) => B(0, 5.55f, "BACK", UI.Wood, () => To(p)); static void Shut(float col = 1) => B(col, 5.55f, "CLOSE", UI.Wood, Close);
         static void Head(string s) { var t = UI.Label(face, s, .44f, new Vector2(0, H * .5f - .038f), gold, 0); PartyUi.Fit(t, W * .94f); }
         static int Others { get { int n = 0; foreach (var p in Player.All) if (!p.local) n++; return n; } }
@@ -44,11 +48,11 @@ namespace BB
         {
             key = Key(); Clear(); switch (page)
             {
-                case "players": Players(); break; case "player": One(); break; case "ban": Ban(); break; case "powers": Powers(); break; case "fun": Fun(); break; case "say": Lines(); break; case "bans": List(); break; case "entry": Lift(); break;
+                case "players": Players(); break; case "player": One(); break; case "ban": Ban(); break; case "powers": Powers(); break; case "fun": Fun(); break; case "say": Lines(); break; case "bans": List(); break; case "mods": Mods(); break; case "unmod": Unmod(); break; case "entry": Lift(); break;
                 default:
                     {
-                        Head("OWNER MENU"); int n = Bans.list.FindAll(e => e.On).Count; B(0, 0, "PLAYERS (" + Others + ")", UI.Blue, () => To("players")); B(1, 0, "MY POWERS", UI.Purple, () => To("powers")); B(0, 1, "FUN STUFF", UI.Green, () => To("fun")); B(1, 1, "SAY SOMETHING", UI.Green, () => To("say")); B(0, 2, "BANS (" + n + ")", UI.Red, () => To("bans")); B(1, 2, Owner.Hammer ? "HAMMER AWAY" : "BAN HAMMER", Owner.Hammer ? UI.Gold : UI.Red, () => Owner.Hammer = !Owner.Hammer);
-                        var r = B(0, 3, "MY OWNER ROOM", UI.Gold, () => { Close(); OwnerRoom.Go(); }, true); r.can = () => Run.phase == Phase.Camp; Say(Net.Online ? "Everybody in this game sees\nthat you are the real owner" : "To use this with others,\nopen a game at the Code Machine", 4.25f, UI.Cream, .215f); Shut(); break;
+                        Head("OWNER MENU"); int n = Bans.Shown().Count; B(0, 4f, "MODERATORS", UI.Blue, () => To("mods"), true); B(0, 0, "PLAYERS (" + Others + ")", UI.Blue, () => To("players")); B(1, 0, "MY POWERS", UI.Purple, () => To("powers")); B(0, 1, "FUN STUFF", UI.Green, () => To("fun")); B(1, 1, "SAY SOMETHING", UI.Green, () => To("say")); B(0, 2, "BANS (" + n + ")", UI.Red, () => To("bans")); B(1, 2, Owner.Hammer ? "HAMMER AWAY" : "BAN HAMMER", Owner.Hammer ? UI.Gold : UI.Red, () => Owner.Hammer = !Owner.Hammer);
+                        var r = B(0, 3, "MY OWNER ROOM", UI.Gold, () => { Close(); OwnerRoom.Go(); }, true); r.can = () => Run.phase == Phase.Camp; Say(Net.Online ? "Everybody in this game sees\nthat you are the real owner" : "To use this with others,\nopen a game at the Code Machine", 4.80f, UI.Cream, .215f); Shut(); break;
                     }
             }
         }
@@ -85,11 +89,11 @@ namespace BB
         static void Lines() { Head("SAY SOMETHING"); for (int i = 0; i < Owner.Lines.Length; i++) { int k = i; B(0, i * .88f, Owner.Lines[i].a, UI.Blue, () => Owner.Do(Owner.Cmd.Say, 255, k), true); } Back("home"); Shut(); }
         static void List()
         {
-            Head("BANS"); var l = Bans.list.FindAll(e => e.On); if (l.Count == 0) Say("Nobody is banned.", .5f, UI.Cream); first = Mathf.Clamp(first, 0, Mathf.Max(0, (l.Count - 1) / 4 * 4)); for (int i = first; i < l.Count && i < first + 4; i++) { var e = l[i]; B(0, i - first, Bans.Name(e) + "  <size=75%>" + Bans.Until(e), UI.Red, () => { entry = e; To("entry"); }, true); } foot = Say(Bans.state, 4.35f, gold, .22f); if (l.Count > 4) B(1, 5.55f, "MORE", UI.Wood, () => first = first + 4 >= l.Count ? 0 : first + 4); else Shut(); Back("home");
+            Head("BANS"); var l = Bans.Shown(); if (l.Count == 0) Say("Nobody is banned.", .5f, UI.Cream); first = Mathf.Clamp(first, 0, Mathf.Max(0, (l.Count - 1) / 4 * 4)); for (int i = first; i < l.Count && i < first + 4; i++) { var e = l[i]; B(0, i - first, Bans.Name(e) + "  <size=75%>" + Bans.Until(e), UI.Red, () => { entry = e; To("entry"); }, true); } foot = Say(Bans.state, 4.35f, gold, .22f); if (l.Count > 4) B(1, 5.55f, "MORE", UI.Wood, () => first = first + 4 >= l.Count ? 0 : first + 4); else Shut(); Back("home");
         }
         static void Lift()
         {
-            var e = entry; if (e == null) { To("bans"); List(); return; } Head(Bans.Name(e).ToUpper()); Say("Banned " + Bans.Until(e) + "\nfor " + Bans.Why[Mathf.Clamp(e.why, 0, Bans.Why.Length - 1)], .5f, UI.Cream, .30f); B(0, 2, "TAKE THE BAN BACK", UI.Green, () => { UI.Toast("UNBANNED", Bans.Name(e) + " may play online again", 3, new Color(.6f, 1, .7f)); Bans.Lift(e); entry = null; To("bans"); }, true); Back("bans"); Shut();
+            var e = entry; if (e == null) { To("bans"); List(); return; } Head(Bans.Name(e).ToUpper()); Say("Banned " + Bans.Until(e) + "\nfor " + Bans.Why[Mathf.Clamp(e.why, 0, Bans.Why.Length - 1)] + (e.by < 0 ? "" : "\nby the moderator " + Staff.Sign(e.by)), .5f, UI.Cream, .30f); B(0, 2, "TAKE THE BAN BACK", UI.Green, () => { UI.Toast("UNBANNED", Bans.Name(e) + " may play online again", 3, new Color(.6f, 1, .7f)); Bans.Lift(e); entry = null; To("bans"); }, true); Back("bans"); Shut();
         }
         /// <summary>Only for the test robot.</summary>
         internal static bool flat; internal static void Test(string p, Player t = null) { if (t != null) { who = t; gone = null; } To(p); key = ""; }

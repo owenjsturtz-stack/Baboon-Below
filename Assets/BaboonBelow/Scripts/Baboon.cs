@@ -54,6 +54,8 @@ namespace BB
             if (gear[k]) Object.Destroy(gear[k].gameObject); gear[k] = null; if (v == 0 || local && slot != 2) return; var m = bind[k]; Vector3 lp = Vector3.zero, ls = Vector3.one; var lr = Quaternion.identity; if (slot == 3) { lp = new Vector3(0, .47f, .165f); lr = Quaternion.Euler(12, 0, 0); ls *= .95f; } else if (k == 4) ls.x = -1;
             var g = U.Go("gear", bones[gearBone[k]], Res.Mesh(Gear.Of(v).D.mesh), Res.Char("Gear")).transform; g.localPosition = m.MultiplyPoint3x4(lp); g.localRotation = m.rotation * lr; g.localScale = ls * m.lossyScale.x; gear[k] = g;
         }
+        /// <summary>Hangs a thing on the chest bone, placed as if it were modelled on the body.</summary>
+        public void OnChest(Transform g, Vector3 at, Quaternion rot) { if (bind == null) { g.SetParent(root, false); g.localPosition = at; g.localRotation = rot; return; } var m = bind[1]; g.SetParent(bones["Chest"], false); g.localPosition = m.MultiplyPoint3x4(at); g.localRotation = m.rotation * rot; g.localScale = Vector3.one * m.lossyScale.x; }
         public void Show(bool on) { if (root.gameObject.activeSelf != on) root.gameObject.SetActive(on); }
         public void Pose(Vector3 hp, Quaternion hr, Vector3 lp, Quaternion lr, Vector3 rp, Quaternion rr, Vector4 fl, Vector4 fr, float dt)
         {

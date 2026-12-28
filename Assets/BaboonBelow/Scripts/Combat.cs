@@ -112,7 +112,7 @@ namespace BB
     {
         public static Arms I; public readonly Arm[] arm = new Arm[2]; public int combo, hitCount, bestCombo; public float comboAt, lungeUntil, lungeDmg, slamAt, clapAt, runnerAt, buddyAt, cryAt; readonly float[] beat = new float[4]; int beats; float lastClapD = 1; readonly HashSet<int> lunged = new HashSet<int>(); Transform[] skulls = new Transform[4]; readonly Dictionary<int, float> skullCd = new Dictionary<int, float>(); Transform buddy; Vector3 buddyP; float hootAt, fiveAt; bool hootWas;
         public static float Size => 1 + .12f * Me.L(Bn.GiantGrip);
-        public Arms() { I = this; arm[0] = new Arm(0); arm[1] = new Arm(1); Rig.I.onPalm = Palm; Rig.I.onLand = Land; Rig.I.onJump = () => { Snd.Play("jump", Rig.I.head, .5f); }; }
+        public Arms() { I = this; arm[0] = new Arm(0); arm[1] = new Arm(1); Rig.I.onPalm = Palm; Rig.I.onLand = Land; }
         public void Reset() { foreach (var a in arm) { a.thrown = false; a.whirl = 0; a.charge = a.W.D.Caster ? 1 : 0; a.powerUntil = 0; } combo = 0; bestCombo = 0; }
 
         // ---------- hitting
@@ -156,7 +156,7 @@ namespace BB
         }
         public void Slam(float speed)
         {
-            slamAt = Time.time + .75f; var p = (Rig.I.hands[0].pos + Rig.I.hands[1].pos) * .5f; p.y = World.GroundY(p + Vector3.up * .5f); float r = Me.SlamR + Mathf.Clamp(Rig.I.landSpeed * .06f, 0, .6f); float dmg = 21 * Me.SlamMul * Me.DmgMul(false) * Mathf.Clamp(speed / 3.6f, .8f, 1.5f); int n = Nova(p, r, dmg, 4.6f, .35f, new Color(1, .82f, .45f), "slam"); Save.D.slams += n > 0 ? 1 : 0; Run.stat.slams++; Inp.Buzz(0, 1, .18f); Inp.Buzz(1, 1, .18f); int vs = Me.L(Bn.VolcanoSlam); if (vs > 0) for (int i = 0; i < 2 + vs; i++) { float a = i * 6.283f / (2 + vs) + U.R(0, 1); Proj.Fire(PK.Ember, p + Vector3.up * .3f, U.OnCircle(a, U.R(2.5f, 4)) + Vector3.up * U.R(4, 5.5f), 16 * Me.DmgMul(false), 0); }
+            slamAt = Time.time + .75f; var p = (Rig.I.hands[0].pos + Rig.I.hands[1].pos) * .5f; p.y = World.GroundY(p + Vector3.up * .5f); float r = Me.SlamR + Mathf.Clamp(Rig.I.landSpeed * .06f, 0, .6f); float dmg = 21 * Me.SlamMul * Me.DmgMul(false) * Mathf.Clamp(speed / 3.6f, .8f, 1.5f); int n = Nova(p, r, dmg, 4.6f, .35f, new Color(1, .82f, .45f), "slam"); Proj.BreakWaves(p); Save.D.slams += n > 0 ? 1 : 0; Run.stat.slams++; Inp.Buzz(0, 1, .18f); Inp.Buzz(1, 1, .18f); int vs = Me.L(Bn.VolcanoSlam); if (vs > 0) for (int i = 0; i < 2 + vs; i++) { float a = i * 6.283f / (2 + vs) + U.R(0, 1); Proj.Fire(PK.Ember, p + Vector3.up * .3f, U.OnCircle(a, U.R(2.5f, 4)) + Vector3.up * U.R(4, 5.5f), 16 * Me.DmgMul(false), 0); }
             if (Rig.I.vel.y < 3) Rig.I.Launch(Vector3.up * 2.4f, true);
         }
         void Land(float s) { Snd.Play("palm", Rig.I.Feet, Mathf.Clamp01(s / 8), .7f); if (s > 5) Fx.Dust(Rig.I.Feet, 5, .6f, new Color(.6f, .55f, .5f, .35f)); }
@@ -299,7 +299,9 @@ namespace BB
         }
         /// <summary>Sticky webs make you slow for a moment. Shaking your hands gets you out faster.</summary>
         public static void Webbed(float t) { Rig.I.webUntil = Mathf.Max(Rig.I.webUntil, Time.time + t); Snd.Play("splat", Rig.I.head, .8f); HUD.Pulse(new Color(.9f, .85f, 1), .7f); UI.Toast("STUCK!", "Shake your hands to break free", 1.4f, new Color(.9f, .85f, 1)); }
-        /// <summary>Ring that spreads along the floor. Jump over it!</summary>
+        /// <summary>Smashing the floor stops a shockwave before it gets to you.</summary>
+        public static void BreakWaves(Vector3 at) { bool any = false; foreach (var p in All) { if (p.k != PK.Wave || p.owner >= 0 || p.done || p.hit.Contains(-1)) continue; float d = (Rig.I.Feet - p.pos).Flat().magnitude, r = p.age * p.vel.x; if (d < r - .3f || d - r > Mathf.Max(1.6f, p.vel.x * .45f)) continue; p.hit.Add(-1); any = true; } if (!any) return; Fx.Shock(at, 1.6f, waveCol, .35f, .9f); Snd.Play("parry", at, .9f, .8f); UI.Toast("SHOCKWAVE STOPPED!", "", 1.1f, waveCol); }
+        /// <summary>Ring that spreads along the floor. Hop over it or smash the floor to stop it.</summary>
         void Wave(float dt)
         {
             float r = age * vel.x, max = life * vel.x; if (age > life) { done = true; return; } if (Time.time > trailAt) { trailAt = Time.time + .05f; int n = (int)(10 + r * 4); for (int i = 0; i < n; i++) { float a = (i + U.Rand) * 6.283f / n; var q = pos + U.OnCircle(a, r); if (World.GroundY(q + Vector3.up) < -1) continue; Fx.Emit(Fx.T.Glow, q + Vector3.up * .12f, Vector3.up * 1.2f, .30f, .28f, waveCol); if (U.P(.25f)) Fx.Emit(Fx.T.Smoke, q, Vector3.up * .8f, .35f, .5f, new Color(.45f, .4f, .35f, .4f)); } }

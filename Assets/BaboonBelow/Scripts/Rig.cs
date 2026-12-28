@@ -21,8 +21,8 @@ namespace BB
     }
 
     /// <summary>
-    /// The local player's body: push off floors and walls with your hands to run, jump and climb (Gorilla Tag style),
-    /// with optional stick walking and a jump button.
+    /// The local player's body: push off floors and walls with your hands to run, hop and climb (Gorilla Tag style).
+    /// Your hands are the only way to move: there is no walking with a stick and no jump button.
     /// </summary>
     public sealed class Rig
     {
@@ -32,8 +32,8 @@ namespace BB
         const float ArmK = 1.05f, ArmMax = 1.15f;
         public Transform root; public Camera cam; public Transform camT; public readonly Hand[] hands = { new Hand(0), new Hand(1) };
         public Vector3 vel, head; public Quaternion headRot = Quaternion.identity; public bool grounded, anchored; public float airTime, groundTime, bodyH = StandH, freeUntil, launchMul = 1, speedMul = 1, gravMul = 1, webUntil = -1; public Vector3 safe; public bool frozen;
-        public float landSpeed; public System.Action<float> onLand; public System.Action onJump; public System.Action<Hand, float> onPalm;
-        Vector3 headL; bool has; readonly Vector4[] hist = new Vector4[64]; int hn; float coyote, snapReady = 1, turnHeld; bool jumpWas; CapsuleCollider cap; SphereCollider sph; readonly Collider[] buf = new Collider[24]; bool probeGround; Vector3 groundN = Vector3.up;
+        public float landSpeed; public System.Action<float> onLand; public System.Action<Hand, float> onPalm;
+        Vector3 headL; bool has; readonly Vector4[] hist = new Vector4[64]; int hn; float snapReady = 1, turnHeld; CapsuleCollider cap; SphereCollider sph; readonly Collider[] buf = new Collider[24]; bool probeGround; Vector3 groundN = Vector3.up;
 
         public Rig(Transform parent)
         {
@@ -52,9 +52,9 @@ namespace BB
             head = root.TransformPoint(headL); vel = Vector3.zero; safe = feet; for (int i = 0; i < hist.Length; i++) hist[i] = Vector4.zero; foreach (var h in hands) { h.climb = false; h.raw = h.pos = Reach(h); if (Physics.CheckSphere(h.pos, HandR, K.HandMask)) h.pos = Chest; } has = true; airTime = 0; if (Inp.mode != Inp.Mode.XR) { camT.localPosition = Inp.headPos; camT.localRotation = Inp.headRot; }
         }
         /// <summary>Sticky spider web: slow hands and small jumps until it wears off or you shake it off.</summary>
-        public bool Webbed => Time.time < webUntil; float lostT; float Push => launchMul * (Webbed ? .42f : 1);
+        public bool Webbed => Time.time < webUntil; float lostT; float Push => launchMul * speedMul * (Webbed ? .42f : 1);
         /// <summary>Throws the player through the air.</summary>
-        public void Launch(Vector3 v, bool add = false) { vel = add ? vel + v : v; freeUntil = Time.time + .18f; foreach (var h in hands) { h.touch = false; } grounded = false; coyote = -1; }
+        public void Launch(Vector3 v, bool add = false) { vel = add ? vel + v : v; freeUntil = Time.time + .18f; foreach (var h in hands) { h.touch = false; } grounded = false; }
 
         Vector3 Reach(Hand h)
         {
@@ -120,8 +120,8 @@ namespace BB
             if (!has) Teleport(root.position, 0); Turn(dt);
             headRot = root.rotation * Inp.headRot; var phys = root.TransformPoint(Inp.headPos); var headD = phys - head; if (headD.sqrMagnitude > 1) { headD = Vector3.zero; root.position += head - phys; phys = head; } headL = Inp.headPos;
             foreach (var h in hands) { h.Read(h.i == 0 ? Inp.L : Inp.R, dt, root.rotation, vel); h.was = h.touch; FreeHand(h); }
-            // walking stick
-            var st = Save.D.leftHanded ? Inp.R.stick : Inp.L.stick; if (!Save.D.stickMove && Inp.mode == Inp.Mode.XR) st = Vector2.zero; var wish = Quaternion.Euler(0, Yaw, 0) * new Vector3(st.x, 0, st.y); if (wish.sqrMagnitude > 1) wish.Normalize(); if (wish.magnitude < .18f) wish = Vector3.zero; if (frozen) wish = Vector3.zero; wish *= 3.3f * speedMul * Owner.Fast * (Webbed ? .4f : 1); if (Webbed) foreach (var h in hands) if (h.Speed > 2.6f) webUntil -= dt * 1.6f; bool walk = wish.sqrMagnitude > .1f, free = Time.time < freeUntil;
+            // only the test mode on the PC walks with keys, because it has no real hands
+            var st = Inp.mode == Inp.Mode.XR ? Vector2.zero : Inp.walk; var wish = Quaternion.Euler(0, Yaw, 0) * new Vector3(st.x, 0, st.y); if (wish.sqrMagnitude > 1) wish.Normalize(); if (wish.magnitude < .18f) wish = Vector3.zero; if (frozen) wish = Vector3.zero; wish *= 3.3f * speedMul * Owner.Fast * (Webbed ? .4f : 1); if (Webbed) foreach (var h in hands) if (h.Speed > 2.6f) webUntil -= dt * 1.6f; bool walk = wish.sqrMagnitude > .1f, free = Time.time < freeUntil;
             // hands: whatever a hand cannot move through pushes the body the other way
             var disp = Vector3.zero; int n = 0; bool climbAny = false;
             foreach (var h in hands)
@@ -134,13 +134,13 @@ namespace BB
             }
             if (n == 2 || n == 1 && hands[0].was && hands[1].was) disp *= .5f; disp = Vector3.ClampMagnitude(disp, 14 * dt + .02f); // a controller that jumps because it lost tracking must not throw you across the room
             bool hold = n > 0 && !walk && !free && !frozen || climbAny; anchored = hold;
-            // jump
-            bool jb = Inp.R.a && !frozen, fly = Owner.Fly && !frozen; if (fly && jb) { hold = false; anchored = climbAny; hold = climbAny; grounded = false; freeUntil = Time.time + .05f; vel = Vector3.MoveTowards(vel, headRot * Vector3.forward * (Owner.fast ? 13 : 8.5f), 38 * dt); jumpWas = true; coyote = -1; } coyote = grounded || n > 0 ? .13f : coyote - dt; if (jb && !jumpWas && coyote > 0) { vel = new Vector3(vel.x * .9f + wish.x * .25f, 4.7f * Mathf.Sqrt(Push), vel.z * .9f + wish.z * .25f); freeUntil = Time.time + .16f; coyote = -1; hold = false; grounded = false; onJump?.Invoke(); } jumpWas = jb;
+            // only the owner can fly
+            bool fly = Owner.Fly && !frozen, up = fly && Inp.R.a; if (up) { anchored = hold = climbAny; grounded = false; freeUntil = Time.time + .05f; vel = Vector3.MoveTowards(vel, headRot * Vector3.forward * (Owner.fast ? 13 : 8.5f), 38 * dt); } else if (walk && !climbAny) Ledge(wish);
             // falling and walking
             if (!hold)
             {
                 if (grounded && vel.y <= .01f) { var f = vel.Flat(); f = walk ? Vector3.MoveTowards(f, wish, 26 * dt) : f * Mathf.Exp(-dt * 6.5f); vel = new Vector3(f.x, -.4f, f.z); }
-                else { if (fly) { if (!jb) vel = Vector3.MoveTowards(vel, new Vector3(0, -.25f, 0), 9 * dt); } else vel.y -= Gravity * gravMul * Owner.Grav * dt; if (walk) { var f = vel.Flat(); var t = Vector3.MoveTowards(f, wish, 7 * dt); if (t.magnitude <= Mathf.Max(f.magnitude, wish.magnitude) + .01f) f = t; vel = new Vector3(f.x, vel.y, f.z); } }
+                else { if (fly) { if (!up) vel = Vector3.MoveTowards(vel, new Vector3(0, -.25f, 0), 9 * dt); } else vel.y -= Gravity * gravMul * Owner.Grav * dt; if (walk) { var f = vel.Flat(); var t = Vector3.MoveTowards(f, wish, 7 * dt); if (t.magnitude <= Mathf.Max(f.magnitude, wish.magnitude) + .01f) f = t; vel = new Vector3(f.x, vel.y, f.z); } }
                 vel = Vector3.ClampMagnitude(vel, 16);
             }
             float fall = -vel.y; bool wasG = grounded || wasHold; wasHold = hold;
@@ -161,6 +161,13 @@ namespace BB
             // never leave anybody stuck behind a wall
             bool lost = float.IsNaN(head.x + head.y + head.z) || World.Lost(head); lostT = lost ? lostT + dt : 0; if (lostT > .5f || head.y < -20) { lostT = 0; if (Main.testing) Tests.Back(head, safe); if (float.IsNaN(head.x + head.y + head.z)) { root.position = safe; head = safe + Vector3.up; vel = Vector3.zero; } Teleport(safe, Yaw); HUD.Fade(.2f); }
         }
+        /// <summary>The PC has no hands to pull itself up, so walking against something low climbs on top of it.</summary>
+        void Ledge(Vector3 wish)
+        {
+            var d = wish.normalized; var f = Feet; if (!Physics.Raycast(f + Vector3.up * .22f, d, BodyR + .14f, K.Solid, QueryTriggerInteraction.Ignore) && !Physics.Raycast(f + Vector3.up * .5f, d, BodyR + .14f, K.Solid, QueryTriggerInteraction.Ignore)) return;
+            if (!Physics.SphereCast(f + d * .42f + Vector3.up * 1.75f, .12f, Vector3.down, out var top, 1.6f, K.Solid, QueryTriggerInteraction.Ignore) || top.normal.y < .8f) return; float up = top.point.y - f.y; if (up < .05f || up > 1.4f || Physics.CheckSphere(top.point + Vector3.up * (BodyR + .1f), BodyR, K.Solid, QueryTriggerInteraction.Ignore)) return;
+            vel = new Vector3(vel.x, up > .2f ? 2.9f : 1.9f, vel.z); freeUntil = Time.time + .05f; grounded = false;
+        }
         bool wasHold; float safeT;
         /// <summary>Keeps the last good place to stand in mind, in case somebody has to be brought back. People who run on their hands hardly ever touch the floor with their feet, so the floor below them counts too.</summary>
         void Remember(float dt, bool climbing)
@@ -169,7 +176,7 @@ namespace BB
         }
         void Turn(float dt)
         {
-            float x = (Save.D.leftHanded ? Inp.L.stick : Inp.R.stick).x; float ang = 0; if (Inp.mode != Inp.Mode.XR || frozen) x = 0;
+            float x = (Save.D.leftHanded ? Inp.L.stick : Inp.R.stick).x; float ang = 0; if (Inp.mode != Inp.Mode.XR || frozen || Save.D.turn == 3) x = 0;
             if (Save.D.turn == 0) { if (Mathf.Abs(x) > .2f) ang = x * 130 * dt; }
             else if (Mathf.Abs(x) < .4f) { snapReady = 1; turnHeld = 0; } else { turnHeld += dt; if (snapReady > 0 || turnHeld > .45f) { snapReady = 0; turnHeld = 0; ang = Mathf.Sign(x) * (Save.D.turn == 2 ? 30 : 45); } }
             if (ang != 0) { root.RotateAround(root.TransformPoint(Inp.headPos), Vector3.up, ang); foreach (var h in hands) if (!h.climb) h.pos = head + Quaternion.Euler(0, ang, 0) * (h.pos - head); }

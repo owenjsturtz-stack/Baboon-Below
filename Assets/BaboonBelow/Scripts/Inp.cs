@@ -12,6 +12,8 @@ namespace BB
     {
         public enum Mode { XR, Desktop, Bot }
         public static Mode mode = Mode.Desktop;
+        /// <summary>Walking with the keys. Only for the test mode on a PC and for test robots.</summary>
+        public static Vector2 walk;
         public static HandIn L, R; public static Vector3 headPos = new Vector3(0, 1.2f, 0); public static Quaternion headRot = Quaternion.identity; public static bool menu, menuDown, click, swapBack; static bool menuWas;
         /// <summary>The headset's own menu is in front of the game, or nobody wears the headset. Your hands belong to that menu now, so the game hides them and does not listen.</summary>
         public static bool away; static Vector3 wasL, wasR; static float aliveAt; static bool Focused() { try { return UnityEngine.XR.OpenXR.OpenXRUtility.IsSessionFocused; } catch { return true; } }
@@ -37,7 +39,7 @@ namespace BB
         public static bool HeadsetComing() { var s = UnityEngine.XR.Management.XRGeneralSettings.Instance; return s && s.Manager && s.Manager.activeLoader != null; }
         public static void Init(Camera cam, Mode m)
         {
-            mode = m; away = false; if (m != Mode.XR) return;
+            mode = m; away = false; walk = Vector2.zero; if (m != Mode.XR) return;
             xl = MakeHand("LeftHand"); xr = MakeHand("RightHand"); hp = Act("Vector3", "<XRHMD>/centerEyePosition"); hr = Act("Quaternion", "<XRHMD>/centerEyeRotation"); menuA = Act("Button", "<XRController>{LeftHand}/{MenuButton}", "<XRController>{LeftHand}/menu");
             tpd = cam.gameObject.AddComponent<TrackedPoseDriver>(); tpd.positionInput = new InputActionProperty(hp); tpd.rotationInput = new InputActionProperty(hr); tpd.trackingType = TrackedPoseDriver.TrackingType.RotationAndPosition; tpd.updateType = TrackedPoseDriver.UpdateType.UpdateAndBeforeRender; tpd.ignoreTrackingState = true;
             var subs = new List<UnityEngine.XR.XRInputSubsystem>(); SubsystemManager.GetSubsystems(subs); foreach (var s in subs) s.TrySetTrackingOriginMode(UnityEngine.XR.TrackingOriginModeFlags.Floor);
@@ -74,7 +76,7 @@ namespace BB
             if (locked) { var d = ms.delta.ReadValue(); yaw += d.x * .12f; pitch = Mathf.Clamp(pitch - d.y * .12f, -85, 85); }
             click = ms.leftButton.wasPressedThisFrame; swapBack = kb.rKey.wasPressedThisFrame;
             headRot = Quaternion.Euler(pitch, yaw, 0); headPos = new Vector3(0, 1.2f, 0);
-            Vector2 mv = Vector2.zero; if (kb.wKey.isPressed) mv.y++; if (kb.sKey.isPressed) mv.y--; if (kb.dKey.isPressed) mv.x++; if (kb.aKey.isPressed) mv.x--; L.stick = mv; R.stick = Vector2.zero;
+            Vector2 mv = Vector2.zero; if (kb.wKey.isPressed) mv.y++; if (kb.sKey.isPressed) mv.y--; if (kb.dKey.isPressed) mv.x++; if (kb.aKey.isPressed) mv.x--; walk = mv;
             R.a = kb.spaceKey.isPressed; menu = kb.tabKey.isPressed || kb.escapeKey.isPressed; L.b = false; L.a = kb.qKey.isPressed; R.b = kb.hKey.isPressed;
             if (locked && ms.leftButton.wasPressedThisFrame && swingR < 0) swingR = 0; if (locked && ms.rightButton.wasPressedThisFrame && swingL < 0) swingL = 0;
             R.grip = kb.leftShiftKey.isPressed ? 0 : 1; L.grip = R.grip; R.trig = kb.eKey.isPressed ? 1 : 0; L.trig = kb.fKey.isPressed ? 1 : 0;

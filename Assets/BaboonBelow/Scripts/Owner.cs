@@ -22,7 +22,7 @@ namespace BB
 
         // ---------- the secret code
         public static string Norm(string s) { var o = new StringBuilder(); foreach (char c in (s ?? "").ToUpperInvariant()) if (Abc.IndexOf(c) >= 0 && o.Length < Len) o.Append(c); return o.ToString(); }
-        static byte[][] Derive(string c) { var k = Encoding.UTF8.GetBytes(c); var h = Crypt.Hash(Encoding.UTF8.GetBytes("Baboon Below owner 1|"), k); for (int i = 0; i < 5000; i++) h = Crypt.Hash(h, k); var s = new byte[32]; Buffer.BlockCopy(h, 0, s, 0, 32); return new[] { s, Crypt.Hash(h, Encoding.UTF8.GetBytes("box")), Crypt.Public(s) }; }
+        internal static byte[][] Derive(string c, string salt = "Baboon Below owner 1|") { var k = Encoding.UTF8.GetBytes(c); var h = Crypt.Hash(Encoding.UTF8.GetBytes(salt), k); for (int i = 0; i < 5000; i++) h = Crypt.Hash(h, k); var s = new byte[32]; Buffer.BlockCopy(h, 0, s, 0, 32); return new[] { s, Crypt.Hash(h, Encoding.UTF8.GetBytes("box")), Crypt.Public(s) }; }
         /// <summary>Checks a code in the background. The right one makes this device the owner's.</summary>
         public static void Try(string code, Action<bool> done) { string c = Norm(code); if (c.Length != Len || trying != null) { done?.Invoke(false); return; } tryCode = c; tried = done; trying = Task.Run(() => Derive(c)); changes++; }
         /// <summary>The PC can hand over the code when it starts the game on the headset, so nobody has to type it.</summary>
@@ -50,7 +50,7 @@ namespace BB
         static void Claim() => Net.Others(Msg(Everyone, Sub.Claim).B(crown ? 1 : 0));
         /// <summary>What the owner signs: one question of one player in one game. It is useless anywhere else.</summary>
         static byte[] Words(byte[] nonce, string way, string asker, string owner) => Encoding.UTF8.GetBytes("BB owner v1|" + Crypt.Hex(nonce) + "|" + way + "|" + (Player.Get(0)?.uid ?? "") + "|" + asker + "|" + owner);
-        static bool WayOk(Player p, string way) { if (Net.IsHost) return way == Party.Way(Net.DoorOf(p.id) == 1); if (p.id == 0 || Net.Far && way != "lan") return way == Party.Way(Net.Far); return way == "lan" || way.StartsWith("r:"); }
+        internal static bool WayOk(Player p, string way) { if (Net.IsHost) return way == Party.Way(Net.DoorOf(p.id) == 1); if (p.id == 0 || Net.Far && way != "lan") return way == Party.Way(Net.Far); return way == "lan" || way.StartsWith("r:"); }
         /// <summary>We just came into somebody's game: compare ban lists with the host.</summary>
         public static void Joined() => Net.To(0, Msg(0, Sub.Stamp).T(Bans.stamp.ToString()));
         public static void Read(Buf b, int from)
@@ -106,7 +106,7 @@ namespace BB
                 case Cmd.Rain: rainTill = Time.time + 9; UI.Toast("BANANA RAIN!", "", 2.5f, new Color(1, .9f, .35f)); Snd.Ui("cheer", .6f); break;
                 case Cmd.Works: worksTill = Time.time + 7; worksP = o.head; UI.Toast("FIREWORKS!", "", 2, new Color(1, .7f, .9f)); break;
                 case Cmd.Heal: if (mine) { if (me.down) Net.All(Net.Begin(Ev.Up).B(Net.me).F(1)); me.Heal(9999, false); HUD.Pulse(new Color(.3f, 1, .35f), .6f); Snd.Ui("heal", .7f); UI.Toast("ALL BETTER!", "The owner healed you", 2.2f, new Color(.6f, 1, .5f)); } break;
-                case Cmd.Moon: if (!mine) break; moon = x > 0; UI.Toast(moon ? "MOON GRAVITY!" : "NORMAL GRAVITY", moon ? "Jump as high as you can" : "", 2.5f, new Color(.7f, .85f, 1)); Snd.Ui("rune", .7f); break;
+                case Cmd.Moon: if (!mine) break; moon = x > 0; UI.Toast(moon ? "MOON GRAVITY!" : "NORMAL GRAVITY", moon ? "Push off as hard as you can" : "", 2.5f, new Color(.7f, .85f, 1)); Snd.Ui("rune", .7f); break;
                 case Cmd.Door: if (mine) OwnerRoom.Guests(x > 0); break;
                 case Cmd.Say: { var l = Lines[Mathf.Clamp((int)x, 0, Lines.Length - 1)]; UI.Toast(l.a, l.b, 5, gold); Snd.Ui("friend", .7f); break; }
             }

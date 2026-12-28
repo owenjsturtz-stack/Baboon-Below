@@ -14,7 +14,7 @@ namespace BB
     /// <summary>Everything that can happen in a game and that all headsets must agree on.</summary>
     public enum Ev : byte
     {
-        Hello, Welcome, Bye, Pose, Snap, Info, Spawn, State, Hit, Hurt, Die, Shot, Turn, ShotEnd, RunStart, Floor, RoomEnter, RoomStart, RoomClear, RunEnd, Camp, Hold, Drop, Down, Up, Cry, Slam, Break, Door, Zap, Depart, Effect, Orbs, Chest, Boss, Status, Kick, Banana, Toast, Act, Mail, Own
+        Hello, Welcome, Bye, Pose, Snap, Info, Spawn, State, Hit, Hurt, Die, Shot, Turn, ShotEnd, RunStart, Floor, RoomEnter, RoomStart, RoomClear, RunEnd, Camp, Hold, Drop, Down, Up, Cry, Slam, Break, Door, Zap, Depart, Effect, Orbs, Chest, Boss, Status, Kick, Banana, Toast, Act, Mail, Own, Staff
     }
 
     /// <summary>A small box of bytes for messages.</summary>
@@ -132,7 +132,7 @@ namespace BB
                 if (i >= conns.Count) continue; var c = conns[i]; NetworkEvent.Type t;
                 while (drv[c.d].IsCreated && conns.Contains(c) && (t = drv[c.d].PopEventForConnection(c.c, out var rd)) != NetworkEvent.Type.Empty)
                 {
-                    if (t == NetworkEvent.Type.Connect) { status = "Connected"; var s = Save.D; var b = Player.WriteLook(Begin(Ev.Hello).T(K.Version), s.name, s.fur, s.hat, s.level, s.uid, s.worn).T(joinCode); Put(c.rel, b, 0); Free(b); }
+                    if (t == NetworkEvent.Type.Connect) { status = "Connected"; var s = Save.D; var b = Player.WriteLook(Begin(Ev.Hello).T(K.Version), s.name, s.fur, s.hat, s.level, s.uid, s.worn).T(joinCode); Staff.Hello(b); Put(c.rel, b, 0); Free(b); }
                     else if (t == NetworkEvent.Type.Data) { int len = rd.Length; bytesIn += len; packsIn++; if (tmp.Length < len) tmp = new byte[len]; var na = new NativeArray<byte>(len, Allocator.Temp); rd.ReadBytes(na); NativeArray<byte>.Copy(na, tmp, len); na.Dispose(); if (role == Role.Host && Flood(c, len)) break; var copy = pool.Count > 0 ? pool.Pop() : new Buf(); copy.n = copy.r = 0; copy.Raw(tmp, 0, len); Parse(c, copy); Free(copy); }
                     else if (t == NetworkEvent.Type.Disconnect) { Lost(c); break; }
                 }
@@ -145,7 +145,7 @@ namespace BB
         /// <summary>Nobody needs to send this much. Whoever does wants to break something and has to leave.</summary>
         static bool Flood(Conn c, int len) { if (Time.unscaledTime - c.loadAt > 2) { c.loadAt = Time.unscaledTime; c.load = 0; } c.load += len; if (c.load < 600000) return false; drv[c.d].Disconnect(c.c); Lost(c); return true; }
         /// <summary>What a guest may say. Everything else is up to the host, so nobody can end or break somebody else's game.</summary>
-        static bool Guest(Ev e) => e is Ev.Pose or Ev.Info or Ev.Hit or Ev.Shot or Ev.Turn or Ev.ShotEnd or Ev.RoomEnter or Ev.Hold or Ev.Drop or Ev.Down or Ev.Up or Ev.Cry or Ev.Break or Ev.Door or Ev.Effect or Ev.Orbs or Ev.Act or Ev.Status or Ev.Mail or Ev.Own;
+        static bool Guest(Ev e) => e is Ev.Pose or Ev.Info or Ev.Hit or Ev.Shot or Ev.Turn or Ev.ShotEnd or Ev.RoomEnter or Ev.Hold or Ev.Drop or Ev.Down or Ev.Up or Ev.Cry or Ev.Break or Ev.Door or Ev.Effect or Ev.Orbs or Ev.Act or Ev.Status or Ev.Mail or Ev.Own or Ev.Staff;
         static void Parse(Conn c, Buf p)
         {
             while (p.n - p.r >= 4)
@@ -153,7 +153,7 @@ namespace BB
                 int len = p.S() & 0xFFFF; if (len < 2 || p.r + len > p.n) break; int at = p.r; p.r += len; int from = p.d[at + 1]; bool relay = (p.d[at] & Pass) != 0; var b = pool.Count > 0 ? pool.Pop() : new Buf(); b.n = b.r = 0; b.Raw(p.d, at, len); b.d[0] &= 127;
                 if (role == Role.Host)
                 {
-                    var e = (Ev)b.d[0]; if (e == Ev.Hello) { if (c.id < 0 && c.outAt <= 0) Welcome(c, b); Free(b); continue; } if (c.id < 0) { Free(b); continue; } from = c.id; b.d[1] = (byte)from; if (!Guest(e) || (e == Ev.Info || e == Ev.Down) && (b.n < 3 || b.d[2] != from)) { if (Main.testing) Tests.Say("NOT ALLOWED " + e + " from " + from); Free(b); continue; } if (e == Ev.Own) { int to = b.n > 2 ? b.d[2] : 0; relay = to == 255; if (!relay && to != me) { foreach (var o in conns) if (o != c && o.id == to) Put(o.rel, b, 0); Free(b); continue; } } bool sure = e != Ev.Pose; if (relay) foreach (var o in conns) if (o != c && o.id >= 0) { if (sure) Put(o.rel, b, 0); else Fresh(o.unr, b, 0); }
+                    var e = (Ev)b.d[0]; if (e == Ev.Hello) { if (c.id < 0 && c.outAt <= 0) Welcome(c, b); Free(b); continue; } if (c.id < 0) { Free(b); continue; } from = c.id; b.d[1] = (byte)from; if (!Guest(e) || (e == Ev.Info || e == Ev.Down) && (b.n < 3 || b.d[2] != from)) { if (Main.testing) Tests.Say("NOT ALLOWED " + e + " from " + from); Free(b); continue; } if (e is Ev.Own or Ev.Staff) { int to = b.n > 2 ? b.d[2] : 0; relay = to == 255; if (!relay && to != me) { foreach (var o in conns) if (o != c && o.id == to) Put(o.rel, b, 0); Free(b); continue; } } bool sure = e != Ev.Pose; if (relay) foreach (var o in conns) if (o != c && o.id >= 0) { if (sure) Put(o.rel, b, 0); else Fresh(o.unr, b, 0); }
                 }
                 try { Exec(b, from); } catch (Exception x) { Debug.LogException(x); } Free(b); if (!Live || !conns.Contains(c)) return;
             }
@@ -166,7 +166,7 @@ namespace BB
             foreach (var o in conns) if (o != c && o.id >= 0) { var q = p.WriteLook(Begin(Ev.Info).B(id)); Put(o.rel, q, 0); Free(q); } UI.Toast(p.name + " joined!", "", 4, Color.white); Snd.Ui("ooh");
         }
         /// <summary>The host sends a player home.</summary>
-        public static void Kick(int id, string why) { if (role != Role.Host) return; foreach (var c in conns) if (c.id == id) { var k = Begin(Ev.Kick).T(why); Put(c.rel, k, 0); Free(k); c.outAt = Time.unscaledTime + 1; } }
+        public static void Kick(int id, string why) { if (role != Role.Host || Staff.Shield(Player.Get(id))) return; foreach (var c in conns) if (c.id == id) { var k = Begin(Ev.Kick).T(why); Put(c.rel, k, 0); Free(k); c.outAt = Time.unscaledTime + 1; } }
         static void Lost(Conn c)
         {
             conns.Remove(c); if (role == Role.Host) { if (c.id >= 0) { All(Begin(Ev.Bye).B(c.id)); } } else { bool was = !joining; int id = me; Stop(false); status = was ? "The host left the game" : "Could not join"; if (!Party.Gone(was, id)) Main.LeftGame(status); }

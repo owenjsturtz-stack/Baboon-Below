@@ -31,7 +31,7 @@ namespace BB
         public int Pack => id + 1 | rar << 5 | q << 8 | a << 11 | b << 15 | c << 19;
         public static Gear Of(int v) => new Gear { id = Mathf.Clamp((v & 31) - 1, 0, GearDef.All.Length - 1), rar = Mathf.Min(4, v >> 5 & 7), q = v >> 8 & 7, a = v >> 11 & 15, b = v >> 15 & 15, c = v >> 19 & 15 };
         static readonly float[] unit = { 4, 10, 5, 6, .5f, 8, 4, 8, 3, 1.5f }, slotMul = { 1, 1.3f, .8f, 1.5f }, plate = { 3, 6, 2, 0 };
-        static readonly string[] text = { "% less damage taken", " health", "% hit damage", "% special damage", " luck", "% bananas", "% jump power", "% faster specials", "% critical hits", " health after each fight" };
+        static readonly string[] text = { "% less damage taken", " health", "% hit damage", "% special damage", " luck", "% bananas", "% push power", "% faster specials", "% critical hits", " health after each fight" };
         float Q => .85f + q * .043f; float Main => unit[(int)D.main] * slotMul[D.slot] * (1 + .35f * rar) * Q; float Bonus(int s) => unit[s - 1] * (.65f + .13f * rar) * Q;
         /// <summary>Adds everything this piece gives to the list.</summary>
         public void Sum(float[] o) { o[(int)Gs.Armor] += plate[D.slot] * (1 + .25f * rar) * Q; o[(int)D.main] += Main; if (a > 0) o[a - 1] += Bonus(a); if (b > 0) o[b - 1] += Bonus(b); if (c > 0) o[c - 1] += Bonus(c); }

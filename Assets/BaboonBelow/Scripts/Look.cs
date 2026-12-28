@@ -141,7 +141,7 @@ namespace BB
             {
                 for (int i = c.l.Count - 1; i >= 0; i--) { var b = c.l[i]; b.t -= dt; if (b.t <= 0) { c.l[i] = c.l[c.l.Count - 1]; c.l.RemoveAt(c.l.Count - 1); continue; } b.v.y -= 11 * dt; b.p += b.v * dt; if (b.p.y < .04f && b.v.y < 0) { b.p.y = .04f; b.v = new Vector3(b.v.x * .55f, -b.v.y * .32f, b.v.z * .55f); b.w *= .5f; } b.r = Quaternion.Euler(b.w * dt) * b.r; c.l[i] = b; }
                 if (c.l.Count == 0) continue; for (int i = 0; i < c.l.Count; i++) { var b = c.l[i]; c.mx[i] = Matrix4x4.TRS(b.p, b.r, Vector3.one * (b.s * Mathf.Min(1, b.t * 3))); }
-                var rp = new RenderParams(c.mat) { worldBounds = new Bounds(cam, Vector3.one * 60) }; Graphics.RenderMeshInstanced(rp, c.mesh, 0, c.mx, c.l.Count);
+                if (!Res.Draws) continue; var rp = new RenderParams(c.mat) { worldBounds = new Bounds(cam, Vector3.one * 60) }; Graphics.RenderMeshInstanced(rp, c.mesh, 0, c.mx, c.l.Count);
             }
         }
         public static void ClearAll() { foreach (var c in chunks) c.l.Clear(); for (int i = pops.Count - 1; i >= 0; i--) { pops[i].g.SetActive(false); free[pops[i].g.name].Push(pops[i]); } pops.Clear(); foreach (var n in nums) { n.t.gameObject.SetActive(false); freeNum.Push(n); } nums.Clear(); foreach (var p in ps) if (p) p.Clear(); }

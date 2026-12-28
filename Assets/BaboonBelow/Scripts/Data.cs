@@ -137,7 +137,7 @@ namespace BB
         public string name, what; public int max, cost, step; public int icon;
         public int Price(int lvl) => cost + step * lvl;
         public static readonly UpgDef[] All = {
-            new UpgDef { name = "Thick Fur", what = "+10 maximum health", max = 6, cost = 3, step = 3, icon = 4 }, new UpgDef { name = "Strong Arms", what = "+5% damage", max = 6, cost = 4, step = 3, icon = 11 }, new UpgDef { name = "Springy Palms", what = "+5% jump and launch power", max = 4, cost = 4, step = 4, icon = 14 }, new UpgDef { name = "Banana Luck", what = "+10% bananas and a little luck", max = 5, cost = 4, step = 3, icon = 12 },
+            new UpgDef { name = "Thick Fur", what = "+10 maximum health", max = 6, cost = 3, step = 3, icon = 4 }, new UpgDef { name = "Strong Arms", what = "+5% damage", max = 6, cost = 4, step = 3, icon = 11 }, new UpgDef { name = "Springy Palms", what = "+5% push power, so you run and hop further", max = 4, cost = 4, step = 4, icon = 14 }, new UpgDef { name = "Banana Luck", what = "+10% bananas and a little luck", max = 5, cost = 4, step = 3, icon = 12 },
             new UpgDef { name = "Pocket Change", what = "Start each run with +20 bananas", max = 4, cost = 3, step = 3, icon = 3 }, new UpgDef { name = "Second Wind", what = "Get back up once more per run", max = 2, cost = 15, step = 15, icon = 4 }, new UpgDef { name = "Fresh Picks", what = "Reroll boon choices once more per run", max = 4, cost = 5, step = 5, icon = 15 }, new UpgDef { name = "Head Start", what = "Begin each run with a boon choice", max = 1, cost = 20, step = 0, icon = 5 } };
     }
 

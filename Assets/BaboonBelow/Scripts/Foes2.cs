@@ -8,6 +8,7 @@ namespace BB
     {
         Part shield; float guard, blk = 1; float W => (sub == 1 ? .44f : .80f) / Spd; bool Block => state == ES.Move || state == ES.Idle || state == ES.Wind && sub == 1 || state == ES.Act && sub == 1; protected override string DieSound => "bone_break";
         public override bool ParryOpen => sub == 0 && (state == ES.Wind && T > W - .26f || state == ES.Act && T < .10f);
+        HitShape halberd, plate; HitShape Plate => plate ??= HitShape.Make("Shield", HitBone); protected override HitShape Claw => sub == 1 ? Plate : halberd ??= HitShape.Make("Halberd", HitBone); protected override float PartDist(Part q, Vector3 p, float far, out Vector3 on) => Plate.Dist(p, far, out on);
         protected override void Setup() { Ball("Head", new Vector3(0, 1.17f, .03f), .17f, 1.3f); Ball("Chest", new Vector3(0, .86f, 0), .21f); Ball("Body", new Vector3(0, .56f, 0), .17f); Ball("UpLeg_L", new Vector3(-.09f, .36f, 0), .12f, .8f); Ball("UpLeg_R", new Vector3(.09f, .36f, 0), .12f, .8f); shield = Ball("LoArm_L", new Vector3(-.33f, .62f, .24f), .30f, .12f, false, "shield"); }
         protected override void Think(float dt)
         {
@@ -75,6 +76,7 @@ namespace BB
     /// <summary>Swamp Brute. Slow and very strong. Pounds the floor, swipes with his long arms and gets angry near the end.</summary>
     public sealed class Brute : Enemy
     {
+        protected override HitShape Claw => sub == 0 ? null : Shape; // his pound hits everybody inside the ring on the floor
         bool mad; float stepT; float W => (sub == 1 ? .72f : 1.0f) / Spd / (mad ? 1.25f : 1); public override bool ParryOpen => sub == 1 && (state == ES.Wind && T > W - .24f || state == ES.Act && T < .10f); protected override string DieSound => "growl";
         protected override void Setup() { Ball("Head", new Vector3(0, 1.32f, .20f), .24f, 1.3f); Ball("Chest", new Vector3(0, 1.05f, -.05f), .36f); Ball("Body", new Vector3(0, .66f, 0), .32f, 1.1f); Ball("LoArm_L", new Vector3(-.60f, .45f, .10f), .17f, .7f); Ball("LoArm_R", new Vector3(.60f, .45f, .10f), .17f, .7f); }
         protected override void Think(float dt)

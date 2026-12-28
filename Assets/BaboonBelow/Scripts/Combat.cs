@@ -38,23 +38,30 @@ namespace BB
             if (sp > 3.4f && !swinging) { swinging = true; Snd.Play(d.knock > 1.4f && Drawn ? "swing_heavy" : "swing", h.pos, Mathf.Clamp01(sp / 9) * (Drawn ? .6f : .3f), Drawn ? 1 : 1.25f); } else if (sp < 2) swinging = false;
             if (Drawn && sp > 3 && w.k != WK.Shield && w.k != WK.Bow && Time.time - trailAt > .012f) { trailAt = Time.time; Fx.Emit(Fx.T.Glow, b, Vector3.zero, .05f + .02f * d.knock, .14f, Color.Lerp(d.col, w.Col, .4f) * .55f); }
             if (Player.Me.down) { lastA = a; lastB = b; return; }
-            if (sp > d.min && (!h.touch || Drawn)) Sweep(w, a, b, sp, tv);
+            var l = Dots(w); if (sp > d.min && (!h.touch || Drawn)) Sweep(w, l, b, sp, tv);
             Slap(a, b, sp, d.rad); lastA = a; lastB = b;
             if (h.trigDown && !UI.HoldsItem(i) && !UI.PanelOpen && !Owner.Steps) Special();
             if (!Save.D.toggle && h.gripUp && W.k != WK.Fist && !thrown && !h.climb && Time.time - drawnAt > .12f && h.Speed > 3.2f && !UI.HoldsItem(i)) Throw();
             if (thrown) { away += dt; if (away > 6) Back(); } if (whirl > 0) { whirl -= dt; }
         }
         float trailAt;
-        void Sweep(Wpn w, Vector3 a, Vector3 b, float sp, Vector3 tv)
+        readonly Vector3[] dot = new Vector3[10], lastDot = new Vector3[10]; int dots, dotAt = -9; WK dotOf;
+        /// <summary>Where the balls that cover the weapon are now. Every ball draws its own line through the air, so the sides of an axe or a scythe hit too.</summary>
+        Vector4[] Dots(Wpn w)
         {
-            var d = w.D; float size = Drawn ? Arms.Size : 1, rad = d.rad * size + (w.k == WK.Fist ? .03f : .02f); int steps = Mathf.Clamp((int)((b - lastB).magnitude / .10f) + 1, 1, 9), pts = Drawn && d.tip > .3f ? 5 : 2; float side = d.wide * size;
+            var l = HitData.Weapons.TryGetValue(w.k, out var t) ? t : HitData.Weapons[WK.Fist]; bool fist = w.k == WK.Fist; var r = fist ? h.rot : WeaponView.Aim(h.rot, w.k, h.side); var p = fist ? h.pos : WeaponView.At(h.pos, h.rot, w.k, h.side); float s = fist ? 1 : Arms.Size;
+            bool old = dotAt == Time.frameCount - 1 && dotOf == w.k && lastA != Vector3.zero; dots = l.Length; for (int i = 0; i < dots; i++) { var n = p + r * new Vector3(l[i].x, l[i].y, l[i].z) * s; lastDot[i] = old && (n - dot[i]).sqrMagnitude < 4 ? dot[i] : n; dot[i] = n; } dotAt = Time.frameCount; dotOf = w.k; return l;
+        }
+        void Sweep(Wpn w, Vector4[] l, Vector3 b, float sp, Vector3 tv)
+        {
+            var d = w.D; float size = Drawn ? Arms.Size : 1, side = d.wide * size, far = 0; for (int q = 0; q < dots; q++) far = Mathf.Max(far, (dot[q] - lastDot[q]).sqrMagnitude); int steps = Mathf.Clamp((int)(Mathf.Sqrt(far) / .10f) + 1, 1, 9);
             for (int ei = Enemy.All.Count - 1; ei >= 0; ei--)
             {
-                if (ei >= Enemy.All.Count) continue; var e = Enemy.All[ei]; if (e.dead || !e.Hittable || cd.TryGetValue(e.id, out var t) && Time.time < t) continue; if ((e.Center - b).sqrMagnitude > (e.Bound + 1.6f) * (e.Bound + 1.6f)) continue;
-                Enemy.Part best = null; Vector3 at = default; for (int s = 1; s <= steps && best == null; s++) { float k = s / (float)steps; var a1 = Vector3.Lerp(lastA, a, k); var b1 = Vector3.Lerp(lastB, b, k); for (int q = 0; q < pts && best == null; q++) { var p = Vector3.Lerp(b1, a1, q / (float)Mathf.Max(1, pts - 1)); best = e.Touch(p, rad + (q == 0 ? side * .6f : 0), out at); } }
+                if (ei >= Enemy.All.Count) continue; var e = Enemy.All[ei]; if (e.dead || !e.Hittable || cd.TryGetValue(e.id, out var t) && Time.time < t) continue; if ((e.Center - b).sqrMagnitude > (e.Bound + 2.2f) * (e.Bound + 2.2f)) continue;
+                Enemy.Part best = null; Vector3 at = default; for (int s = 1; s <= steps && best == null; s++) for (int q = 0; q < dots && best == null; q++) best = e.Touch(Vector3.Lerp(lastDot[q], dot[q], s / (float)steps), l[q].w * size + .02f, out at);
                 if (best == null) continue; cd[e.id] = Time.time + d.cd; Arms.I.Strike(this, w, e, best, at, tv.sqrMagnitude > .1f ? tv.normalized : h.Fwd, sp);
             }
-            World.HitProps(lastB, b, rad + side * .5f, sp, tv.normalized); if (cd.Count > 60) cd.Clear();
+            World.HitProps(lastB, b, d.rad * size + (w.k == WK.Fist ? .03f : .02f) + side * .5f, sp, tv.normalized); if (cd.Count > 60) cd.Clear();
         }
         void Slap(Vector3 a, Vector3 b, float sp, float rad)
         {

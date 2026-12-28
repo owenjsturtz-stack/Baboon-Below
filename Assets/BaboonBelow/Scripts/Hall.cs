@@ -46,7 +46,7 @@ namespace BB
         static float AoS(Vector3 p) => Mathf.Lerp(1, .80f, Mathf.Clamp01((p.y - Top - 2) / 3)); static float AoA(Vector3 p) => .78f;
         static void Region(Transform t, string n, List<LightSrc> L)
         {
-            Put(t, n + " stone", mw, wallM, L, noOcc, Vector3.zero); Put(t, n + " hall", mh, hallM, L, noOcc, Vector3.zero); Put(t, n + " props", mp, propM, L, noOcc, Vector3.zero); Put(t, n + " wood", mk, plankM, L, noOcc, Vector3.zero); Put(t, n + " items", mi, itemM, L, noOcc, Vector3.zero); Put(t, n + " gear", mg, gearM, L, noOcc, Vector3.zero);
+            Skin(t, mw, Vector3.zero, 4.2f); Put(t, n + " stone", mw, wallM, L, noOcc, Vector3.zero); Put(t, n + " hall", mh, hallM, L, noOcc, Vector3.zero); Put(t, n + " props", mp, propM, L, noOcc, Vector3.zero); Put(t, n + " wood", mk, plankM, L, noOcc, Vector3.zero); Put(t, n + " items", mi, itemM, L, noOcc, Vector3.zero); Put(t, n + " gear", mg, gearM, L, noOcc, Vector3.zero);
         }
         /// <summary>Extra things baked with the light of the place, for example the weapons on the wall.</summary>
         public static GameObject Show(Transform t, string n, Material mat, IEnumerable<(string mesh, Vector3 p, Quaternion r, Vector3 s)> list) { md.Clear(); foreach (var q in list) md.Add(q.mesh, q.p, q.r, q.s, 1); if (md.v.Count == 0) return null; var g = U.Go(n, t, md.Bake(n, bm, Look.lights, noOcc, Vector3.zero), mat); md.Clear(); return g; }
@@ -99,7 +99,7 @@ namespace BB
         public static IEnumerator CampSteps()
         {
             var t = CampRoot = NewRoot("Castle"); bm = Biome.Camp; lava = false; Mats(); HallMats(); Look.Set(bm); var L = new List<LightSrc>(); flames.Clear(); foreach (var m in new[] { mw, mf, mp, mh, mc, mv, mk, mg, mi }) m.Clear(); sv.Clear(); sc.Clear(); si.Clear(); su.Clear(); pv.Clear(); pc.Clear(); pi.Clear(); pu.Clear(); beams.Clear(); MeshB.sun = Color.black; var back = Quaternion.Euler(0, 180, 0); var r = new Rng(77);
-            void Solid(Vector3 c, Vector3 s, float yaw = 0, string n = "stone") { var b = U.Box(t, c, s, K.World, n); if (yaw != 0) b.transform.localRotation = Quaternion.Euler(0, yaw, 0); }
+            void Solid(Vector3 c, Vector3 s, float yaw = 0, string n = "stone") { var b = U.Box(t, c, s, n is "bowl" or "furnace" or "column" or "gate" or "statue" or "portal" or "books" or "brazier" or "bench" or "crate" or "table" or "anvil" or "crystal" or "throne" or "dais" ? K.Bulk : K.World, n); if (yaw != 0) b.transform.localRotation = Quaternion.Euler(0, yaw, 0); }
             void Flame(Vector3 p, float s, float range, float k = 1) { flames.Add((p, s, 0, bm.torch)); if (range > 0) L.Add(new LightSrc(p + Vector3.up * .3f, bm.torch * k, range)); }
             void Halo(Vector3 p, float s, float k = 1) => flames.Add((p, s, 1, bm.torch * k));
             // ----- lights first

@@ -91,11 +91,17 @@ namespace BB.EditorTools
         static string Build(BuildTarget t, string file, BuildOptions o) { AssetDatabase.SaveAssets(); var net = Online(); var num = Numbers(); var show = HideOwner(); try { return Make(t, file, o); } finally { num(); show(); net(); } }
         static string Make(BuildTarget t, string file, BuildOptions o) { var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { Scene }, target = t, targetGroup = t == BuildTarget.Android ? BuildTargetGroup.Android : BuildTargetGroup.Standalone, locationPathName = file, options = o }); string s = r.summary.result + " size " + r.summary.totalSize / 1048576 + " MB errors " + r.summary.totalErrors + " time " + r.summary.totalTime; foreach (var st in r.steps) foreach (var m in st.messages) if (m.type == LogType.Error || m.type == LogType.Exception) s += "\n" + m.content; File.WriteAllText(Out("last_build.txt"), s + "\n" + file); Say(s); return s; }
         [MenuItem("Baboon Below/2  Build Quest App (APK)")]
-        public static void Quest()
+        public static void Quest() => Apk("BaboonBelow.apk", false);
+        /// <summary>The same game with an installer in it. It looks on GitHub for newer versions. This one is never for the Meta store.</summary>
+        [MenuItem("Baboon Below/4  Build Auto-Update Quest App (APK)")]
+        public static void QuestAuto() => Apk("BaboonBelow-AutoUpdate.apk", true);
+        internal static bool Auto; const string Updater = Root + "/Plugins/Android/Updater.java";
+        static void Apk(string file, bool auto)
         {
+            var java = AssetImporter.GetAtPath(Updater) as PluginImporter; if (!java) { Say("the update part is missing: " + Updater); if (auto) return; } else java.SetIncludeInBuildDelegate(_ => Auto);
             EditorUserBuildSettings.buildAppBundle = false; EditorUserBuildSettings.androidBuildSubtarget = MobileTextureSubtarget.ASTC;
             // the headset shows our own start picture, so Unity's logo would only make people wait longer
-            bool logo = PlayerSettings.SplashScreen.show; var key = Sign(); PlayerSettings.SplashScreen.show = false; try { Build(BuildTarget.Android, Out("BaboonBelow.apk"), BuildOptions.CompressWithLz4HC); } finally { PlayerSettings.SplashScreen.show = logo; key(); AssetDatabase.SaveAssets(); }
+            bool logo = PlayerSettings.SplashScreen.show; var key = Sign(); PlayerSettings.SplashScreen.show = false; Auto = auto; try { Build(BuildTarget.Android, Out(file), BuildOptions.CompressWithLz4HC); } finally { Auto = false; PlayerSettings.SplashScreen.show = logo; key(); AssetDatabase.SaveAssets(); }
         }
         [MenuItem("Baboon Below/3  Build PC Version (private test mode)")]
         public static void Pc()

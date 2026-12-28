@@ -23,7 +23,7 @@ namespace BB
         /// <summary>Light and decoration of a corridor, from p0 to p1. Side points to its right wall.</summary>
         static void DressLink(Link l, Vector3 p0, Vector3 p1, Vector3 side)
         {
-            var L = l.lights; var o = (p1 - p0).normalized; float len = (p1 - p0).magnitude; if (!l.secret) { Torch(L, l.mid - o * (len * .28f) + side * 1.48f + Vector3.up * 1.7f, -side, .9f); Torch(L, l.mid + o * (len * .28f) - side * 1.48f + Vector3.up * 1.7f, side, .9f); } else Glow(L, l.mid + Vector3.up * 1.5f, bm.accent * .7f, 6, .1f);
+            var L = l.lights; var o = (p1 - p0).normalized; float len = (p1 - p0).magnitude; if (!l.secret) { Torch(L, l.mid - o * (len * .28f) + side * (l.Half(len * .22f, 1) - .02f) + Vector3.up * 1.7f, -side, .9f); Torch(L, l.mid + o * (len * .28f) - side * (l.Half(len * .78f, -1) - .02f) + Vector3.up * 1.7f, side, .9f); } else Glow(L, l.mid + Vector3.up * 1.5f, bm.accent * .7f, 6, .1f);
         }
         /// <summary>Beams, chandeliers, icicles and stone teeth under the roof.</summary>
         static void DressRoof(Room q, Rng r)

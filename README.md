@@ -39,23 +39,36 @@ The big Code Machine in the castle gives you three choices:
 
 You can always see your code over the gate, on the machine and in the menu. The game asks you once before it goes online. Online play is for players aged 13 and older.
 
-### The owner
+### The owner and the moderators
 
 A baboon with a floating golden crown and THE OWNER under the name is the person who made the game. Your game checks that it is really them. The golden door in the castle leads to the owner's room.
 
-The owner can ban players who are mean or cheat; banned players can still play alone. [How bans work](https://owenjsturtz-stack.github.io/Baboon-Below/privacy.html#owner)
+The owner can choose up to five moderators who help to keep the game friendly. They have a silver badge and their own rooms in a hallway of the castle.
+
+The owner and the moderators can ban players who are mean or cheat; banned players can still play alone. [How bans work](https://owenjsturtz-stack.github.io/Baboon-Below/privacy.html#owner)
 
 ![The owner's room behind the golden door: a throne between coloured windows, piles of gold, a red carpet and the ban hammer stuck in a stone](docs/pictures/owner-room.jpg)
 
 ## Install it on a Quest
 
 1. Turn on Developer Mode for your headset. [Meta explains how](https://developers.meta.com/horizon/documentation/android-apps/enable-developer-mode). Meta asks you to be at least 18 for this, so get a parent to help if you are younger.
-2. Download `BaboonBelow.apk` from the [release page](../../releases/latest).
+2. Download `BaboonBelow.apk` from the [release page](../../releases/latest). If the game should [update itself](#the-app-that-updates-itself), take `BaboonBelow-AutoUpdate.apk` instead.
 3. Connect the headset to your computer with a USB cable. Put it on and allow USB debugging.
 4. Open Meta's Developer Hub app on the computer and drag the APK file into the Device Manager. [Meta's guide](https://developers.meta.com/horizon/documentation/unity/ts-mqdh-deploy-build/) shows this step.
 5. In the headset, open the Library, choose **Unknown Sources** and start Baboon Below.
 
 If you have version 1.0 on your headset, uninstall it first. The headset refuses the new version otherwise. Your old progress is lost once, but not with later updates.
+
+### The app that updates itself
+
+`BaboonBelow-AutoUpdate.apk` is the same game, but you don't need a cable for updates. You only need one of the two apps.
+
+- Install it like the normal app. If you already have the normal app, install it over that one and your progress stays.
+- Every time you start it, it looks here on GitHub for a new version. It loads the new version while you play (about 400 MB) and asks you before it installs it.
+- The first time, the headset asks if Baboon Below may install apps. Allow it, otherwise the game can't update itself.
+- For the update the game closes. Wait a minute, then start it again.
+
+Looking for updates tells GitHub your internet address. [More about that](https://owenjsturtz-stack.github.io/Baboon-Below/privacy.html#updates)
 
 ## Play it on a PC with a VR headset
 
@@ -70,18 +83,18 @@ The PC version needs a headset. There is no keyboard and mouse mode in the downl
 | Action | How |
 |---|---|
 | Move | Push off the floor and walls with your hands |
-| Jump | Push down hard with both hands, or press A |
+| Hop | Push off the floor hard with both hands |
 | Climb | Hold GRIP on ivy, vines and climbing walls |
-| Turn | Right stick |
+| Turn | Right stick. In the settings you can choose steps, the other stick or no stick at all |
 | Fight | Hold GRIP to take out your weapon, then swing |
 | Throw | Let go while swinging, and the weapon flies back to you |
 | Special move | TRIGGER, after hitting things to charge it up |
-| Ground slam | Raise both hands, then smash the floor |
+| Ground slam | Raise both hands, then smash the floor. It also stops the shockwave of a boss |
 | Parry | Hit an enemy at the moment it glints |
 | Swap weapons | Put your hand behind your shoulder and press GRIP |
 | Pause, settings and map | MENU button |
 
-If moving with your arms isn't for you, turn on stick walking in the menu. `HOW.TO.PLAY.txt` on the release page explains everything else.
+Your hands do all the moving, there is no jump button and no walking with the stick. `HOW.TO.PLAY.txt` on the release page explains everything else.
 
 ## Open the project in Unity
 

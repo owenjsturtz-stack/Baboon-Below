@@ -13,6 +13,8 @@ namespace BB.EditorTools
         {
             string file = Path.Combine(path, "src/main/AndroidManifest.xml"); if (!File.Exists(file)) { Debug.LogWarning("[Baboon Below] no manifest at " + file); return; }
             var x = new XmlDocument(); x.Load(file); var root = x.DocumentElement; foreach (var p in new[] { "INTERNET", "ACCESS_NETWORK_STATE", "ACCESS_WIFI_STATE", "CHANGE_WIFI_MULTICAST_STATE" }) Permission(x, root, "android.permission." + p);
+            // only the auto-update app may install its own updates, the normal one must never ask for that
+            if (BBSetup.Auto) foreach (var p in new[] { "REQUEST_INSTALL_PACKAGES", "UPDATE_PACKAGES_WITHOUT_USER_ACTION" }) Permission(x, root, "android.permission." + p);
             foreach (XmlElement a in x.GetElementsByTagName("activity")) { bool main = false; foreach (XmlElement c in a.GetElementsByTagName("action")) if (c.GetAttribute("name", NS) == "android.intent.action.MAIN") main = true; if (!main) continue; Meta(x, a, "com.oculus.vr.focusaware", "true"); a.SetAttribute("resizeableActivity", NS, "false"); }
             Extras(x, root["application"], path); x.Save(file); NoEyes(Path.Combine(path, "xrmanifest.androidlib/AndroidManifest.xml")); Debug.Log("[Baboon Below] manifest ready");
         }

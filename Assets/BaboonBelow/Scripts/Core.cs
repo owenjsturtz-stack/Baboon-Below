@@ -8,12 +8,12 @@ namespace BB
     public static class K
     {
         /// <summary>Only games that speak the same language can play together. This changes when the messages between headsets change.</summary>
-        public const string Version = "1.2.1-test";
+        public const string Version = "1.2.1";
         /// <summary>The version players see, and the number that has to go up with every new file for the store.</summary>
-        public const string Release = "1.2.1-test"; public const int Build = 5;
+        public const string Release = "1.2.1"; public const int Build = 6;
         /// <summary>Small things are only for the hands. Your body walks over them and monsters see past them.</summary>
-        public const int World = 8, Barrier = 9, Climb = 10, Small = 11;
-        public const int Solid = 1 << World | 1 << Barrier, HandMask = Solid | 1 << Climb | 1 << Small, Sight = 1 << World;
+        public const int World = 8, Barrier = 9, Climb = 10, Small = 11, Bulk = 12;
+        public const int Solid = 1 << World | 1 << Barrier | 1 << Bulk, HandMask = 1 << World | 1 << Barrier | 1 << Climb | 1 << Small, Sight = 1 << World | 1 << Bulk; // Bulk is only for bodies, Small only for hands
         public const float Tile = 2f, Grid = 26f, WallH = 4.4f;
         public const int MaxPlayers = 4;
     }
@@ -61,6 +61,8 @@ namespace BB
             return g;
         }
         public static void Plain(Renderer r) { r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false; r.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off; r.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off; r.motionVectorGenerationMode = MotionVectorGenerationMode.ForceNoMotion; }
+        /// <summary>A round post from the ground up, for the body. The hands feel the picture itself, see Solids.cs.</summary>
+        public static void Post(Transform parent, Vector3 foot, float r, float h, string name) { var g = new GameObject(name) { layer = K.Bulk }; g.transform.SetParent(parent, false); g.transform.localPosition = foot; var c = g.AddComponent<CapsuleCollider>(); c.radius = r; c.height = h + r * 2; c.center = Vector3.up * h * .5f; }
         public static BoxCollider Box(Transform parent, Vector3 c, Vector3 size, int layer, string name = "col")
         {
             var g = new GameObject(name) { layer = layer }; g.transform.SetParent(parent, false); g.transform.localPosition = c; var b = g.AddComponent<BoxCollider>(); b.size = size; return b;

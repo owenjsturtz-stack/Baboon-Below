@@ -128,9 +128,18 @@ namespace BB
         public virtual void OnParry() { if (dead) return; stunFor = Boss ? 1.2f : 2.1f; if (!Boss) { Set(ES.Stun); } }
 
         // ---------- getting hit
+        HitShape shape; Part limb; bool shown; protected virtual Transform HitBone(string n) => body != null && body.bones.TryGetValue(n, out var b) ? b.t : null; protected HitShape Shape => shape ??= HitShape.Make(kind.ToString(), HitBone);
+        /// <summary>The part of the body a monster attacks with, and how far from the player it already counts.</summary>
+        protected virtual HitShape Claw => Shape; protected virtual float Pad => .10f; protected virtual float PartDist(Part q, Vector3 p, float far, out Vector3 on) => Shape.Dist(p, far, out on);
+        void ShowShape() { if (shown || Shape == null) return; shown = true; shape.Show(new Color(.1f, 1, .3f)); if (Claw != shape) Claw?.Show(new Color(1, .3f, .1f)); }
+        /// <summary>What a ball at p with radius r touches. The visible body decides whether it is a hit, the balls decide where: armour, weak spot, shield.</summary>
         public Part Touch(Vector3 p, float r, out Vector3 at)
         {
-            Part best = null; float bd = 1e9f; at = p; foreach (var q in parts) { if (q.off) continue; var c = q.P; float rr = q.r * scale + r; float s = (c - p).sqrMagnitude; if (s < rr * rr) { float k = s - (q.weak ? 100 : 0) - q.mul; if (k < bd) { bd = k; best = q; at = c + (p - c).normalized * Mathf.Min((p - c).magnitude, q.r * scale); } } } return best;
+            Part best = null, near = null; float bd = 1e9f, nd = 1e9f; at = p; if (Shape != null && !shape.Close(p, r + .4f)) return null;
+            foreach (var q in parts) { if (q.off) continue; var c = q.P; float R = q.r * scale, rr = R + r; float s = (c - p).sqrMagnitude; if (s < rr * rr) { float k = s - (q.weak ? 100 : 0) - q.mul; if (k < bd) { bd = k; best = q; at = c + (p - c).normalized * Mathf.Min((p - c).magnitude, R); } } float e = Mathf.Sqrt(s) - R; if (!q.weak && e < nd) { nd = e; near = q; } }
+            if (Shape == null || best != null && best.weak) return best; float far = r + .03f; if (best != null && best.tag != null) { if (PartDist(best, p, far, out var hit) >= far) return null; at = hit; return best; }
+            if (best == null && near == null || shape.Dist(p, far, out var on) >= far) return null; at = on; if (best != null) return best;
+            if (near.tag == null && (near.mul <= 1 || nd < r + .08f)) return near; limb ??= new Part { t = root, r = .1f }; limb.mul = Mathf.Min(1, near.mul); return limb;
         }
         public void LocalHit(float dmg, Vector3 dir, float pow) { flash = 1; hitStop = .035f + .05f * pow; squash = Mathf.Min(1, squash + .4f + pow); barT = 3; if (!Net.IsHost) hpShown = Mathf.Max(0, hpShown - dmg); if (d.chunk == "p_bone" && U.P(.3f)) Fx.Chunks("p_bone", Res.Char("Items"), Center, 1, 2.5f, .5f, dir * 2); }
         public void SendHit(HitInfo h, float dmg = -1) { if (dmg >= 0) h.dmg = dmg; h.by = Net.me; var b = Net.Begin(Ev.Hit).I(id); h.Write(b); Net.ToHost(b); }
@@ -168,7 +177,7 @@ namespace BB
 
         // ---------- each frame
         public static void TickAll(float dt)
-        {
+        { if (Main.testing && Tests.extra.ContainsKey("-bb-hitview")) foreach (var q in All) q.ShowShape();
             Token.Count(); for (int i = All.Count - 1; i >= 0; i--) { if (i >= All.Count) continue; var e = All[i]; if (e.dead) { All.Remove(e); if (e.shieldGo) Object.Destroy(e.shieldGo); e.Gone(); continue; } try { e.Tick(dt); } catch (System.Exception x) { Debug.LogException(x); } }
             for (int i = corpses.Count - 1; i >= 0; i--) { var c = corpses[i]; c.t += dt; c.v.y -= 9 * dt * (c.spin == Vector3.zero ? 0 : 1); c.p += c.v * dt; if (c.p.y < .02f && c.v.y < 0 && c.spin != Vector3.zero) { c.p.y = .02f; c.v *= .5f; c.v.y = -c.v.y * .4f; c.spin *= .5f; } c.r = Quaternion.Euler(c.spin * dt) * c.r; var t = c.b.go.transform; t.SetPositionAndRotation(c.p, c.r); float k = c.t / c.life; c.b.mat.SetFloat(P.Dis, Mathf.Clamp01(k * 1.05f)); c.b.mat.SetColor(P.DisCol, EDef.All[(int)c.k].col); c.b.mat.SetColor(P.Flash, new Color(1, 1, 1, Mathf.Clamp01(.5f - k * 3))); if (c.t > c.life) { c.b.go.SetActive(false); t.localScale = Vector3.one; pool[c.k].Push(c.b); corpses.RemoveAt(i); } }
             // tell the others where everyone is
@@ -225,7 +234,7 @@ namespace BB
         protected bool StunThink() { if (state != ES.Stun) return false; if (T > stunFor) { cool = Mathf.Max(cool, .25f); Set(ES.Move); } return true; }
         protected bool SpawnThink() { if (state != ES.Spawn) return false; if (T > .85f) Set(ES.Move); return true; }
         /// <summary>Does this ball touch the local player?</summary>
-        protected bool Bite(Vector3 c, float r, float mul = 1, float push = 2.6f) { if (struck) return false; var me = Player.Me; if (me == null || me.down) return false; var q = U.SegClosest(Rig.I.Feet + Vector3.up * .1f, me.head + Vector3.up * .05f, c); if ((q - c).sqrMagnitude > (r + Rig.BodyR) * (r + Rig.BodyR)) return false; struck = true; if (me.Hurt(d.dmg * dmgMul * mul, pos, push, this)) { if (elite == El.Vampiric) Net.ToHost(Net.Begin(Ev.Status).I(id).B(2)); if (elite == El.Frosty) { Rig.I.speedMul = .55f; HUD.slowUntil = Time.time + 2; } } return true; }
+        protected bool Bite(Vector3 c, float r, float mul = 1, float push = 2.6f) { if (struck) return false; var me = Player.Me; if (me == null || me.down) return false; var q = U.SegClosest(Rig.I.Feet + Vector3.up * .1f, me.head + Vector3.up * .05f, c); if ((q - c).sqrMagnitude > (r + Rig.BodyR) * (r + Rig.BodyR)) return false; if (Main.testing) Tests.Bite(this, t0, false); if (Claw != null && !Claw.Line(Rig.I.Feet + Vector3.up * .1f, me.head + Vector3.up * .05f, Rig.BodyR + Pad)) return false; struck = true; if (Main.testing) Tests.Bite(this, t0, true); if (me.Hurt(d.dmg * dmgMul * mul, pos, push, this)) { if (elite == El.Vampiric) Net.ToHost(Net.Begin(Ev.Status).I(id).B(2)); if (elite == El.Frosty) { Rig.I.speedMul = .55f; HUD.slowUntil = Time.time + 2; } } return true; }
         public void VampHeal() { hp = Mathf.Min(maxHp, hp + maxHp * .15f); Fx.Burst(Fx.T.Glow, Center, 8, 1, .14f, .6f, new Color(.4f, 1, .4f)); }
         protected void Glint(string bone, Vector3 off) { var p = bone == null ? Center + off : B(bone).t.position + Quaternion.Euler(0, yaw, 0) * off * scale; Fx.Emit(Fx.T.Star, p, Vector3.zero, .55f * Mathf.Sqrt(scale), .2f, new Color(1, .95f, .6f)); Snd.Play("tick", p, .7f, 1.5f); }
         protected bool Once(float at, float dt) => T >= at && T - dt < at;

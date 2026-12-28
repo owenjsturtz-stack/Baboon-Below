@@ -157,7 +157,7 @@ namespace BB
             if (r.P(.45f)) mh.Add("icicles", w + inn * .30f + Vector3.up * 4.32f, rot * Quaternion.Euler(0, r.R(-12, 12), 0), r.R(.75f, 1.25f), 1);
         }
         /// <summary>A tower of two blocks with ivy, so you can climb up on every side.</summary>
-        static void TowerBlock(Room q, Vector3 p) { Block(p); Block(p + Vector3.up * 1.2f); U.Box(q.root, p - q.c + Vector3.up * 1.2f, new Vector3(1.98f, 2.4f, 1.98f), K.World, "tower"); for (int d = 0; d < 4; d++) { var o = new Vector3(dx[d], 0, dz[d]); Ivy(q.root, p + o * .985f + Vector3.up * .02f, U.YawOf(o), .92f, .77f); } }
+        static void TowerBlock(Room q, Vector3 p) { Block(p); Block(p + Vector3.up * 1.2f); U.Box(q.root, p - q.c + Vector3.up * 1.18f, new Vector3(1.88f, 2.36f, 1.88f), K.World, "tower"); for (int d = 0; d < 4; d++) { var o = new Vector3(dx[d], 0, dz[d]); Ivy(q.root, p + o * .985f + Vector3.up * .02f, U.YawOf(o), .92f, .77f); } }
         /// <summary>A small mirror picture for every room makes wet stone, ice and marble shine.</summary>
         static Material RoomFloor(Room q)
         {

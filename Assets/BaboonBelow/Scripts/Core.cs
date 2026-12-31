@@ -10,9 +10,11 @@ namespace BB
         /// <summary>Only games that speak the same language can play together. This changes when the messages between headsets change.</summary>
         public const string Version = "1.2.1";
         /// <summary>The version players see, and the number that has to go up with every new file for the store.</summary>
-        public const string Release = "1.2.1"; public const int Build = 6;
+        public const string Release = "1.3.0"; public const int Build = 7;
         /// <summary>Small things are only for the hands. Your body walks over them and monsters see past them.</summary>
         public const int World = 8, Barrier = 9, Climb = 10, Small = 11, Bulk = 12;
+        /// <summary>Who sees what. Film: only the film camera (your own baboon with its head). Mine: your body without a head, never seen by others or in a selfie. Eyes: menus and health, never on film. Tablet: the camera in your hands. Window: the picture for the PC window.</summary>
+        public const int Film = 13, Mine = 14, Eyes = 15, Tablet = 16, Window = 17;
         public const int Solid = 1 << World | 1 << Barrier | 1 << Bulk, HandMask = 1 << World | 1 << Barrier | 1 << Climb | 1 << Small, Sight = 1 << World | 1 << Bulk; // Bulk is only for bodies, Small only for hands
         public const float Tile = 2f, Grid = 26f, WallH = 4.4f;
         public const int MaxPlayers = 4;
@@ -84,7 +86,7 @@ namespace BB
         public static void Init()
         {
             meshes.Clear(); tex.Clear(); clips.Clear(); shaders.Clear(); mats.Clear();
-            foreach (var kit in new[] { "Items", "Props", "Hall", "Gear", "Machine", "Owner", "Decor", "Staff" }) foreach (var m in Resources.LoadAll<Mesh>("Models/" + kit)) { meshes[m.name] = m; kits[m.name] = kit; } foreach (var c in Resources.LoadAll<AudioClip>("Audio")) clips[c.name] = c;
+            foreach (var kit in new[] { "Items", "Props", "Hall", "Gear", "Machine", "Owner", "Decor", "Staff", "Camera" }) foreach (var m in Resources.LoadAll<Mesh>("Models/" + kit)) { meshes[m.name] = m; kits[m.name] = kit; } foreach (var c in Resources.LoadAll<AudioClip>("Audio")) clips[c.name] = c;
             font = Resources.Load<TMPro.TMP_FontAsset>("Fonts/Bangers"); if (!font) font = TMPro.TMP_Settings.defaultFontAsset; else { fontOut = Resources.Load<Material>("Fonts/Bangers Outline"); fontOver = Resources.Load<Material>("Fonts/Bangers Over"); }
         }
         /// <summary>Whether a model or a texture is there at all.</summary>
@@ -134,7 +136,7 @@ namespace BB
         static int I(string s) => UnityEngine.Shader.PropertyToID(s);
         public static readonly int Main = I("_MainTex"), Pack = I("_PackTex"), Lay = I("_LayTex"), Noise = I("_NoiseTex"), Tint = I("_Tint"), TintOn = I("_TintOn"), Glow = I("_Glow"), Flash = I("_Flash"), Rim = I("_Rim"), Dis = I("_Dis"), DisCol = I("_DisCol"),
             Bump = I("_Bump"), Amb = I("_Amb"), AmbG = I("_AmbG"), D0 = I("_D0"), C0 = I("_C0"), D1 = I("_D1"), C1 = I("_C1"), Color = I("_Color"), Mul = I("_Mul"), Facet = I("_Facet"), Stone = I("_Stone"), Dst = I("_Dst"), Add = I("_Add"), ZT = I("_ZT"), Amt = I("_Amt"), Cull = I("_Cull"),
-            Fog = I("_BBFog"), Fog2 = I("_BBFog2"), DynP = I("_BBDynP"), DynC = I("_BBDynC"), LayAmt = I("_Lay"), Det = I("_DetTex"), DetS = I("_DetS"), Spec = I("_Spec"), Env = I("_EnvTex"), EnvC = I("_EnvC"), EnvH = I("_EnvH"), Wet = I("_WetTex"), Core = I("_Core"), Round = I("_Round");
+            Fog = I("_BBFog"), Fog2 = I("_BBFog2"), DynP = I("_BBDynP"), DynC = I("_BBDynC"), LayAmt = I("_Lay"), Det = I("_DetTex"), DetS = I("_DetS"), Spec = I("_Spec"), Env = I("_EnvTex"), EnvC = I("_EnvC"), EnvH = I("_EnvH"), Wet = I("_WetTex"), Core = I("_Core"), Round = I("_Round"), Mirror = I("_Mirror");
     }
 
     /// <summary>Simple meshes built in code.</summary>
@@ -210,6 +212,7 @@ namespace BB
         public bool tutorial;
         // settings
         public float music = .6f, sfx = 1f, vignette = .5f, weaponPitch = 45f; public int turn = 1; public int res; public bool hud = true, leftHanded, toggle, easy, numbers = true, haptics = true, badge = true;
+        public CameraSettings camera = new CameraSettings();
         public RunSave run = new RunSave();
     }
     /// <summary>People you know. Kept on this headset.</summary>

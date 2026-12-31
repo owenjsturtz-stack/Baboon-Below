@@ -17,6 +17,7 @@ The rooms, traps, enemies, loot and events change every time you go down. Betwee
 - 38 boons that change how you fight
 - Secret rooms, climbing towers, lever puzzles and an arena
 - 36 achievements, a daily run, and curses if you want it harder
+- A film camera for photos and videos, with selfie, first person and third person view
 - Up to 4 players: join a public game, or make up your own code and meet your friends from any Wi-Fi
 
 | Mossy Crypt | Ember Forge |
@@ -48,6 +49,29 @@ The owner can choose up to five moderators who help to keep the game friendly. T
 The owner and the moderators can ban players who are mean or cheat; banned players can still play alone. [How bans work](https://owenjsturtz-stack.github.io/Baboon-Below/privacy.html#owner)
 
 ![The owner's room behind the golden door: a throne between coloured windows, piles of gold, a red carpet and the ban hammer stuck in a stone](docs/pictures/owner-room.jpg)
+
+## The camera
+
+![The camera in the castle: a wooden frame with a live picture, and buttons for the view, FOV, smoothing and distance](docs/pictures/camera.jpg)
+
+Press the left stick in to take it out, and once more to put it away. If the left stick turns you, press the right one in.
+
+| Button | What it does |
+|---|---|
+| Selfie, first person, third person | From where the camera looks |
+| FOV | How much fits into the picture, from 50 to 100 |
+| Smoothing | How calm the picture is, from 0 to 100 |
+| Distance | How far away the third person view is, from 1 to 5 |
+| Lens or from front | Selfie: the lens on the front or the back. Third person: your back or your face |
+| Follow | The camera flies along with you |
+| Shape | Wide, or tall for phones |
+| Photo and timer | Takes a photo now, or after 3 or 10 seconds. The trigger of the hand that holds the camera works too |
+| Video (Quest) | Starts and stops a video with the sound of the game |
+| Window (PC) | Shows the film in the game window, so that a screen recorder can record it |
+
+Hold the camera by its ropes. Let go and it stays in the air. Photos are saved in *Pictures/Baboon Below* and videos in *Movies/Baboon Below*. They stay on your device.
+
+> Videos on the Quest have not been tried on a real headset yet.
 
 ## Install it on a Quest
 
@@ -92,6 +116,7 @@ The PC version needs a headset. There is no keyboard and mouse mode in the downl
 | Ground slam | Raise both hands, then smash the floor. It also stops the shockwave of a boss |
 | Parry | Hit an enemy at the moment it glints |
 | Swap weapons | Put your hand behind your shoulder and press GRIP |
+| Camera | Press the left stick in |
 | Pause, settings and map | MENU button |
 
 Your hands do all the moving, there is no jump button and no walking with the stick. `HOW.TO.PLAY.txt` on the release page explains everything else.

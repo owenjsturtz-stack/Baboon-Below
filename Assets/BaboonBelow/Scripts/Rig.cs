@@ -38,7 +38,7 @@ namespace BB
         public Rig(Transform parent)
         {
             I = this; root = new GameObject("Player rig").transform; root.SetParent(parent, false); camT = new GameObject("Camera").transform; camT.SetParent(root, false); cam = camT.gameObject.AddComponent<Camera>(); cam.tag = "MainCamera";
-            cam.nearClipPlane = .05f; cam.farClipPlane = 140; cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = Color.black; cam.fieldOfView = 78; cam.allowHDR = false; camT.gameObject.AddComponent<AudioListener>();
+            cam.nearClipPlane = .05f; cam.farClipPlane = 140; cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = Color.black; cam.fieldOfView = 78; cam.allowHDR = false; cam.cullingMask = ~(1 << K.Film | 1 << K.Window); camT.gameObject.AddComponent<AudioListener>();
             var p = new GameObject("probe") { layer = 2 }; p.transform.SetParent(parent, false); p.transform.position = new Vector3(0, -900, 0); cap = p.AddComponent<CapsuleCollider>(); cap.isTrigger = true; sph = p.AddComponent<SphereCollider>(); sph.isTrigger = true; sph.radius = HandR;
         }
         public Vector3 Feet => head + Vector3.down * bodyH;

@@ -18,7 +18,7 @@ namespace BB
         {
             this.local = local; this.scale = scale; root = new GameObject(model).transform; root.SetParent(parent, false); var go = Object.Instantiate(Resources.Load<GameObject>("Models/" + model), root); go.transform.localPosition = Vector3.zero; go.name = "model";
             foreach (var t in go.GetComponentsInChildren<Transform>(true)) bones[t.name] = t; mat = Res.Char(model, true); mat.SetFloat(P.TintOn, 0);
-            foreach (var s in go.GetComponentsInChildren<SkinnedMeshRenderer>(true)) { if (s.name.Contains("LOD1") || s.name.Contains("LOD2")) { s.gameObject.SetActive(false); continue; } skin = s; s.sharedMaterial = mat; s.updateWhenOffscreen = false; s.quality = SkinQuality.Bone2; U.Plain(s); s.localBounds = new Bounds(s.localBounds.center, s.localBounds.size * 2.2f); }
+            foreach (var s in go.GetComponentsInChildren<SkinnedMeshRenderer>(true)) { if (s.name.Contains("LOD1") || s.name.Contains("LOD2")) { s.gameObject.SetActive(false); continue; } skin = s; if (local) s.gameObject.layer = K.Mine; s.sharedMaterial = mat; s.updateWhenOffscreen = false; s.quality = SkinQuality.Bone2; U.Plain(s); s.localBounds = new Bounds(s.localBounds.center, s.localBounds.size * 2.2f); }
             head = bones["Head"]; headRest = Quaternion.Inverse(root.rotation) * head.rotation; arms[0] = Make("L", -1); arms[1] = Make("R", 1); body = bones["Body"]; bodyScale = body.localScale;
             for (int i = 0; i < 4; i++) if (bones.TryGetValue("Tail" + (i + 1), out var t)) { tail[i] = t; tailRest[i] = t.localRotation; }
             if (model == "Baboon" && bones.ContainsKey("Chest")) { bind = new Matrix4x4[5]; for (int i = 0; i < 5; i++) bind[i] = bones[gearBone[i]].worldToLocalMatrix * root.localToWorldMatrix; }

@@ -14,19 +14,21 @@ namespace BB
         public static Mode mode = Mode.Desktop;
         /// <summary>Walking with the keys. Only for the test mode on a PC and for test robots.</summary>
         public static Vector2 walk;
-        public static HandIn L, R; public static Vector3 headPos = new Vector3(0, 1.2f, 0); public static Quaternion headRot = Quaternion.identity; public static bool menu, menuDown, click, swapBack; static bool menuWas;
+        public static HandIn L, R; public static Vector3 headPos = new Vector3(0, 1.2f, 0); public static Quaternion headRot = Quaternion.identity; public static bool menu, menuDown, click, swapBack; static bool menuWas; /// <summary>Calls the film camera: the stick that does not turn you is pressed in, V on the keyboard.</summary>
+        public static bool film, filmDown; static bool filmWas; /// <summary>PC only: G holds things in front of you.</summary>
+        public static bool carry;
         /// <summary>The headset's own menu is in front of the game, or nobody wears the headset. Your hands belong to that menu now, so the game hides them and does not listen.</summary>
         public static bool away; static Vector3 wasL, wasR; static float aliveAt; static bool Focused() { try { return UnityEngine.XR.OpenXR.OpenXRUtility.IsSessionFocused; } catch { return true; } }
         static HandIn Calm(HandIn h) { h.trig = 0; h.a = h.b = false; h.stick = Vector2.zero; return h; }
         /// <summary>From how the headset reports a held controller to "fingers forward, thumb up".</summary>
         public static readonly Quaternion GripFix = Quaternion.Euler(60, 0, 0);
-        class XRHand { public InputAction pos, rot, grip, trig, a, b, stick, haptic; }
+        class XRHand { public InputAction pos, rot, grip, trig, a, b, stick, press, haptic; }
         static XRHand xl, xr; static InputAction hp, hr, menuA; static TrackedPoseDriver tpd;
 
         static InputAction Act(string type, params string[] b) { var a = new InputAction(type: type == "Button" ? InputActionType.Button : InputActionType.PassThrough, expectedControlType: type); foreach (var s in b) a.AddBinding(s); a.Enable(); return a; }
         static XRHand MakeHand(string h)
         {
-            string p = "<XRController>{" + h + "}/"; var x = new XRHand { pos = Act("Vector3", p + "devicePosition"), rot = Act("Quaternion", p + "deviceRotation"), grip = Act("Axis", p + "{Grip}"), trig = Act("Axis", p + "{Trigger}"), a = Act("Button", p + "{PrimaryButton}"), b = Act("Button", p + "{SecondaryButton}"), stick = Act("Vector2", p + "{Primary2DAxis}") };
+            string p = "<XRController>{" + h + "}/"; var x = new XRHand { pos = Act("Vector3", p + "devicePosition"), rot = Act("Quaternion", p + "deviceRotation"), grip = Act("Axis", p + "{Grip}"), trig = Act("Axis", p + "{Trigger}"), a = Act("Button", p + "{PrimaryButton}"), b = Act("Button", p + "{SecondaryButton}"), stick = Act("Vector2", p + "{Primary2DAxis}"), press = Act("Button", p + "{Primary2DAxisClick}") };
             x.haptic = new InputAction(type: InputActionType.PassThrough, binding: p + "{Haptic}"); x.haptic.Enable(); return x;
         }
         /// <summary>A headset is switched on and ready.</summary>
@@ -54,11 +56,11 @@ namespace BB
             if (mode == Mode.XR)
             {
                 // hands that still move are certainly ours, whatever the headset says
-                Vector3 nl = xl.pos.ReadValue<Vector3>(), nr = xr.pos.ReadValue<Vector3>(); if (nl != wasL || nr != wasR) { wasL = nl; wasR = nr; aliveAt = Time.unscaledTime; } away = !Focused() && Time.unscaledTime - aliveAt > .15f; if (away) { L = Calm(L); R = Calm(R); } else { L = Read(xl, L); R = Read(xr, R); } var p = hp.ReadValue<Vector3>(); if (p != Vector3.zero) headPos = p; var q = hr.ReadValue<Quaternion>(); if (q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w > .5f) headRot = q; menu = !away && menuA.IsPressed();
+                Vector3 nl = xl.pos.ReadValue<Vector3>(), nr = xr.pos.ReadValue<Vector3>(); if (nl != wasL || nr != wasR) { wasL = nl; wasR = nr; aliveAt = Time.unscaledTime; } away = !Focused() && Time.unscaledTime - aliveAt > .15f; if (away) { L = Calm(L); R = Calm(R); } else { L = Read(xl, L); R = Read(xr, R); } var p = hp.ReadValue<Vector3>(); if (p != Vector3.zero) headPos = p; var q = hr.ReadValue<Quaternion>(); if (q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w > .5f) headRot = q; menu = !away && menuA.IsPressed(); film = !away && (Save.D.leftHanded ? xr : xl).press.IsPressed();
             }
             else if (mode == Mode.Desktop) Desk(cam, dt);
             else Bot.Drive(dt);
-            menuDown = menu && !menuWas; menuWas = menu;
+            menuDown = menu && !menuWas; menuWas = menu; filmDown = film && !filmWas; filmWas = film;
         }
         public static void Buzz(int hand, float amp, float time)
         {
@@ -77,7 +79,7 @@ namespace BB
             click = ms.leftButton.wasPressedThisFrame; swapBack = kb.rKey.wasPressedThisFrame;
             headRot = Quaternion.Euler(pitch, yaw, 0); headPos = new Vector3(0, 1.2f, 0);
             Vector2 mv = Vector2.zero; if (kb.wKey.isPressed) mv.y++; if (kb.sKey.isPressed) mv.y--; if (kb.dKey.isPressed) mv.x++; if (kb.aKey.isPressed) mv.x--; walk = mv;
-            R.a = kb.spaceKey.isPressed; menu = kb.tabKey.isPressed || kb.escapeKey.isPressed; L.b = false; L.a = kb.qKey.isPressed; R.b = kb.hKey.isPressed;
+            R.a = kb.spaceKey.isPressed; menu = kb.tabKey.isPressed || kb.escapeKey.isPressed; film = kb.vKey.isPressed; carry = kb.gKey.isPressed; L.b = false; L.a = kb.qKey.isPressed; R.b = kb.hKey.isPressed;
             if (locked && ms.leftButton.wasPressedThisFrame && swingR < 0) swingR = 0; if (locked && ms.rightButton.wasPressedThisFrame && swingL < 0) swingL = 0;
             R.grip = kb.leftShiftKey.isPressed ? 0 : 1; L.grip = R.grip; R.trig = kb.eKey.isPressed ? 1 : 0; L.trig = kb.fKey.isPressed ? 1 : 0;
             SwingPose(ref R, 1, ref swingR, dt); SwingPose(ref L, -1, ref swingL, dt);

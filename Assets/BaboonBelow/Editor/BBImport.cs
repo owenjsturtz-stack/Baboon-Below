@@ -8,10 +8,10 @@ namespace BB.EditorTools
     {
         bool Ours => assetPath.Contains("/BaboonBelow/");
         public override uint GetVersion() => 8;
-        static bool Kit(string n) => n == "Props" || n == "Items" || n == "Hall" || n == "Gear" || n == "Machine" || n == "Owner" || n == "Decor" || n == "Staff";
+        static bool Kit(string n) => n == "Props" || n == "Items" || n == "Hall" || n == "Gear" || n == "Machine" || n == "Owner" || n == "Decor" || n == "Staff" || n == "Camera";
         void OnPreprocessTexture()
         {
-            if (!Ours || !assetPath.Contains("/Tex/")) return; var t = (TextureImporter)assetImporter; string n = System.IO.Path.GetFileNameWithoutExtension(assetPath); bool data = n.EndsWith("_n") || n == "fx_noise", fx = n.StartsWith("fx_") && n != "fx_noise" || n == "icons"; int size = n.StartsWith("Props_") || n.StartsWith("Items_") || n.StartsWith("Hall_") || n.StartsWith("Gear_") || n.StartsWith("Decor_") ? 4096 : fx || n == "fx_noise" || n == "detail_n" ? 1024 : 2048;
+            if (!Ours || !assetPath.Contains("/Tex/")) return; var t = (TextureImporter)assetImporter; string n = System.IO.Path.GetFileNameWithoutExtension(assetPath); bool data = n.EndsWith("_n") || n == "fx_noise", fx = n.StartsWith("fx_") && n != "fx_noise" || n == "icons"; int size = n.StartsWith("Props_") || n.StartsWith("Items_") || n.StartsWith("Hall_") || n.StartsWith("Gear_") || n.StartsWith("Decor_") ? 4096 : fx || n == "fx_noise" || n == "detail_n" || n.StartsWith("Camera_") ? 1024 : 2048;
             t.textureType = TextureImporterType.Default; t.sRGBTexture = !data; t.mipmapEnabled = true; t.anisoLevel = fx ? 1 : 3; t.filterMode = FilterMode.Trilinear; t.wrapMode = fx ? TextureWrapMode.Clamp : TextureWrapMode.Repeat; t.alphaIsTransparency = false; t.isReadable = false; t.maxTextureSize = size; t.textureCompression = TextureImporterCompression.Compressed; t.streamingMipmaps = false;
             var a = t.GetPlatformTextureSettings("Android"); a.overridden = true; a.maxTextureSize = size; a.format = n.EndsWith("_n") || fx ? TextureImporterFormat.ASTC_5x5 : TextureImporterFormat.ASTC_6x6; a.compressionQuality = 50; t.SetPlatformTextureSettings(a); var d = t.GetPlatformTextureSettings("Standalone"); d.overridden = true; d.maxTextureSize = size; d.format = TextureImporterFormat.BC7; d.compressionQuality = 0; t.SetPlatformTextureSettings(d);
         }

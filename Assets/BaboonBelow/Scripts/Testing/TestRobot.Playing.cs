@@ -9,7 +9,7 @@ namespace BB
         static void Stuck(float deltaTime)
         {
             var point = PlayerMovement.Instance.head;
-            if (TestSettings.paws && Time.time > lastLog + 15)
+            if (TestSettings.paws && Time.time > lastLog + (TestSettings.extra.TryGetValue("-bb-often", out var often) ? TestSettings.Number(often) : 15))
             {
                 lastLog = Time.time;
                 TestSettings.Log("DOING " + doing + " at " + point.ToString("0.0")

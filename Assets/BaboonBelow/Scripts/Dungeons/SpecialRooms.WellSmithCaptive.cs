@@ -18,6 +18,7 @@ namespace BB
             board.SetParent(room.root, false);
             board.position = room.center + forward * .55f + Vector3.up * .60f;
             board.rotation = Quaternion.LookRotation(-forward) * Quaternion.Euler(10, 0, 0);
+            GameMenus.Sign(board, .76f, .40f, .06f);
             var heading = GameMenus.Text(board, "WISHING WELL", .62f, new Color(.6f, .9f, 1));
             heading.transform.localPosition = Vector3.up * .17f;
             var button = new PushButton(board, Vector3.zero, .62f, .17f, "", GameMenus.Blue, () =>
@@ -83,6 +84,7 @@ namespace BB
             board.SetParent(otherRoom.root, false);
             board.position = middle + forward * .30f + Vector3.up * .66f;
             board.rotation = Quaternion.LookRotation(-forward) * Quaternion.Euler(8, 0, 0);
+            GameMenus.Sign(board, 1.40f, .58f, .10f);
             var heading = GameMenus.Text(board, "", .5f, new Color(1, .8f, .45f));
             heading.transform.localPosition = Vector3.up * .30f;
             GameMenus.Add(new Interactable { transform = board, radius = .01f, room = otherRoom, tick = deltaTime =>

@@ -22,6 +22,9 @@ namespace BB
         public readonly List<Vector2> uv = new List<Vector2>(4096);
         public readonly List<float> layers = new List<float>(4096);
         public readonly List<float> ao = new List<float>(4096);
+        /// <summary>The own shade of every stone, painted over the picture of the surface.</summary>
+        public Color paint = Color.white;
+        readonly List<Color> paints = new List<Color>(4096);
         public readonly List<int> indices = new List<int>(8192);
         public int AddVertex(Vector3 point, Vector3 nn, Vector3 tan, Vector2 u, float length, float a)
         {
@@ -31,6 +34,7 @@ namespace BB
             uv.Add(u);
             layers.Add(length);
             ao.Add(a);
+            paints.Add(paint);
             return vertices.Count - 1;
         }
 
@@ -82,6 +86,7 @@ namespace BB
                 uv.Add(sourceMesh.uv[i]);
                 layers.Add(0);
                 ao.Add(Mathf.Lerp(aoLow, 1, Mathf.Clamp01(other.y / .7f)));
+                paints.Add(paint);
             }
 
             if (flip)
@@ -104,32 +109,27 @@ namespace BB
         public static Color sun = Color.black;
         static Color EncodeLight(Color color) => new Color(Mathf.Sqrt(Mathf.Clamp01(color.r * .25f)),
             Mathf.Sqrt(Mathf.Clamp01(color.g * .25f)), Mathf.Sqrt(Mathf.Clamp01(color.b * .25f)));
-        /// <summary>Glowing cracks gather in patches with calm stone in between, and stay quiet overhead.</summary>
-        static float Vein(Vector3 point, Vector3 normal)
-        {
-            float perlinNoise = Mathf.PerlinNoise(point.x * .27f + point.y * .19f + 131.3f, point.z * .27f - point.y * .13f + 77.7f);
-            perlinNoise = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.42f, .64f, perlinNoise));
-            return Mathf.Lerp(.05f, 1.12f, perlinNoise) * (normal.y < -.5f ? .55f : 1);
-        }
-
         public Mesh Bake(string name, Biome biome, List<LightSource> lights, List<Vector4> occ, Vector3 origin)
         {
             if (GameManager.testing)
             {
                 int bad = 0;
+                var where = Vector3.zero;
                 for (int i = 0; i < indices.Count; i += 3)
                 {
                     var sideways = Vector3.Cross(vertices[indices[i + 1]] - vertices[indices[i]],
                         vertices[indices[i + 2]] - vertices[indices[i]]);
                     if (Vector3.Dot(sideways, normals[indices[i]] + normals[indices[i + 1]] + normals[indices[i + 2]]) < -1e-7f)
+                    {
                         bad++;
+                        where = vertices[indices[i]];
+                    }
                 }
 
                 if (bad > indices.Count / 50)
-                    TestSettings.Log("INSIDE OUT " + name + " " + bad + " of " + indices.Count / 3 + " in " + biome.name);
+                    TestSettings.Log("INSIDE OUT " + name + " " + bad + " of " + indices.Count / 3 + " in " + biome.name + " at " + where);
             }
 
-            bool veins = Application.isPlaying && (name == "walls" || name == "floor");
             int count = vertices.Count;
             var colors = new Color32[count];
             var ld = new List<Vector4>(count);
@@ -212,10 +212,11 @@ namespace BB
                 }
 
                 float A = ao[i];
-                var encodeLight = EncodeLight(new Color(radius * A, g * A, b * A));
+                var own = paints[i];
+                var encodeLight = EncodeLight(new Color(radius * A * own.r, g * A * own.g, b * A * own.b));
                 encodeLight.a = layers[i];
                 colors[i] = encodeLight;
-                ld.Add(new Vector4(dx / tot, dy / tot, dz / tot, veins ? Vein(point, normal) : 1));
+                ld.Add(new Vector4(dx / tot, dy / tot, dz / tot, 1));
                 vertices[i] = point - origin;
             }
 
@@ -243,6 +244,7 @@ namespace BB
             uv.Clear();
             layers.Clear();
             ao.Clear();
+            paints.Clear();
             indices.Clear();
         }
     }

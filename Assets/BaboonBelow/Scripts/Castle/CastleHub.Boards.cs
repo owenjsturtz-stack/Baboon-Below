@@ -56,10 +56,14 @@ namespace BB
         }
 
         // ---------- playing together
+        /// <summary>In front of the friends board. PLAY WITH FRIENDS in the main menu leads here.</summary>
+        public static readonly Vector3 FriendsPlace = new Vector3(-6.55f, 0, -4.50f);
+        public const float FriendsYaw = 302;
+
         static void Friends()
         {
-            friends = GameMenus.Board(root, new Vector3(-7.3f, .82f, -2.95f), 128, 1.30f, .84f, "PLAY WITH FRIENDS", 8);
-            FriendsBoard.model = NpcBaboon.Add(root, new Vector3(-6.45f, 0, -1.95f), 152, 0, 0, "Friend");
+            friends = GameMenus.Board(root, new Vector3(-7.45f, .84f, -2.55f), 150, 1.30f, .84f, "FRIENDS", 8);
+            FriendsBoard.model = NpcBaboon.Add(root, new Vector3(-6.45f, 0, -1.85f), 168, 0, 0, "Friend");
             FriendsBoard.model.Show(false);
         }
 
@@ -182,7 +186,7 @@ namespace BB
                 {
                     var achievement = Achievement.All[i];
                     bool contains = settings.feats.Contains(i);
-                    question += (contains ? "<color=#8BE36B>" : "<color=#A79C8C>") + achievement.name + "</color>  <size=78%>"
+                    question += (contains ? "<color=#8BE36B>" : "<color=#DCCFB6>") + achievement.name + "</color>  <size=78%>"
                         + achievement.what + (contains ? "" : "  <color=#FFC23A>+" + achievement.reward + "</color>") + "</size>\n";
                 }
 

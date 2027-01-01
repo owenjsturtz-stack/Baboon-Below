@@ -5,6 +5,10 @@ namespace BB
     /// <summary>The values of one kind of monster: health, damage, size, speed.</summary>
     public sealed class EnemyType
     {
+        /// <summary>The colour of the pieces that fly off when it is hit.</summary>
+        public Color PieceColor => chunk == "p_bone" ? new Color(.93f, .91f, .84f) : Color.Lerp(color, new Color(.42f, .38f, .34f), .45f).WithAlpha(1);
+        /// <summary>How much bigger a boss is than its model.</summary>
+        public static float BossSize(EnemyKind kind) => kind == EnemyKind.Mossjaw ? 1.8f : kind == EnemyKind.Widow ? 1.6f : kind == EnemyKind.Magmaw ? 1.5f : 1;
         public static bool IsBoss(EnemyKind kind) => kind >= EnemyKind.Mossjaw && kind <= EnemyKind.King || kind == EnemyKind.Widow;
         public string name;
         public string model;

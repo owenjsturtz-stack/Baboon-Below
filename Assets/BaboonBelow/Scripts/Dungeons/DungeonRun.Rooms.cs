@@ -43,6 +43,7 @@ namespace BB
             RoomType.Levers => "Watch the runes, then copy them",
             RoomType.Well => "Throw in some bananas",
             RoomType.Smith => "Better weapons for bananas",
+            RoomType.Idol => "Lift it if you dare",
             _ => ""
         };
         public static void StartRoom(Room room)
@@ -93,6 +94,8 @@ namespace BB
                 while (left >= 2 && l.Count < 7)
                 {
                     var kind = PickKind(pool, random, left);
+                    for (int again = 0; again < 6 && !FitsInto(l, kind); again++)
+                        kind = PickKind(pool, random, left);
                     if (floor >= 2 && random.Chance(.07f * CurseRules.Elite))
                     {
                         l.Add((kind, RollEl(random)));
@@ -111,6 +114,27 @@ namespace BB
             waveAt = Time.time + .9f;
             nextSpawn = Time.time + .9f;
         }
+
+        /// <summary>Keeps a wave easy to read: at most three of a kind, one witch, and a heavy monster never comes together with fast hunters.</summary>
+        static bool FitsInto(List<(EnemyKind kind, EliteKind elite)> wave, EnemyKind kind)
+        {
+            int same = 0;
+            bool heavy = false;
+            bool fast = false;
+            foreach (var monster in wave)
+            {
+                if (monster.kind == kind)
+                    same++;
+                heavy |= IsHeavy(monster.kind);
+                fast |= monster.kind == EnemyKind.Skitter;
+            }
+
+            if (same >= (kind == EnemyKind.Hexer ? 1 : 3))
+                return false;
+            return !(IsHeavy(kind) && (fast || heavy && floor < 4)) && !(kind == EnemyKind.Skitter && heavy);
+        }
+
+        static bool IsHeavy(EnemyKind kind) => kind == EnemyKind.Shellback || kind == EnemyKind.Brute;
 
         static EliteKind RollEl(SeededRandom random) => (EliteKind)(1 + random.IntBelow(6));
         static float[] Pool()

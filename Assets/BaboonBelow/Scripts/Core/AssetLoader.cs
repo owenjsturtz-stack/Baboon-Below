@@ -23,7 +23,7 @@ namespace BB
             clips.Clear();
             shaders.Clear();
             mats.Clear();
-            foreach (var kit in new[] { "Items", "Props", "Hall", "Gear", "Machine", "Owner", "Decor", "Staff", "Camera" })
+            foreach (var kit in new[] { "Items", "Props", "Hall", "Gear", "Machine", "Owner", "Decor", "Staff", "Camera", "Ruins", "Camp" })
             {
                 foreach (var mesh in Resources.LoadAll<Mesh>("Models/" + kit))
                 {
@@ -163,6 +163,17 @@ namespace BB
         }
 
         /// <summary>Soft, even light, so signs and buttons are always easy to read.</summary>
+        /// <summary>One colour in the even light of the signs, for cloth and paper.</summary>
+        public static Material Cloth(Color color)
+        {
+            string key = "cloth/" + ColorUtility.ToHtmlStringRGBA(color);
+            if (mats.TryGetValue(key, out var material))
+                return material;
+            material = new Material(Flat(color));
+            Even(material);
+            return mats[key] = material;
+        }
+
         static void Even(Material material)
         {
             material.SetColor(ShaderIds.Amb, new Color(.86f, .84f, .82f));
@@ -182,6 +193,36 @@ namespace BB
             material = Char("wood", true);
             Even(material);
             material.SetColor(ShaderIds.Mul, color);
+            mats[key] = material;
+            return material;
+        }
+
+        /// <summary>Wood with a coat of paint. The grain still shows through.</summary>
+        public static Material Painted(Color color)
+        {
+            string key = "painted/" + ColorUtility.ToHtmlStringRGBA(color);
+            if (mats.TryGetValue(key, out var material))
+                return material;
+            material = Char("wood", true);
+            Even(material);
+            material.SetColor(ShaderIds.Tint, color);
+            material.SetFloat(ShaderIds.TintOn, 1.15f);
+            // bare wood is dark, so paint on it needs more light
+            material.SetColor(ShaderIds.Mul, new Color(1.6f, 1.6f, 1.6f));
+            mats[key] = material;
+            return material;
+        }
+
+        /// <summary>A box of carved models in even light, for boards and menus that have to be easy to read everywhere.</summary>
+        public static Material Carved(string kit, float bright = 1)
+        {
+            string key = "carved/" + kit + bright;
+            if (mats.TryGetValue(key, out var material))
+                return material;
+            material = Char(kit, true);
+            Even(material);
+            // a little warmer than daylight, like everything that stands near a lantern
+            material.SetColor(ShaderIds.Mul, new Color(bright * 1.04f, bright * .95f, bright * .84f));
             mats[key] = material;
             return material;
         }

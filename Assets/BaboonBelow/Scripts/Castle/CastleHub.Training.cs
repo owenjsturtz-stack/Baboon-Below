@@ -21,6 +21,16 @@ namespace BB
             dpsText = heading;
         }
 
+        static string swingWord = "";
+        static float swingWordUntil;
+
+        /// <summary>The dummy was hit: the sign above it says how good the swing was.</summary>
+        public static void ShowSwing(float speed)
+        {
+            swingWord = SwingPower.Word(speed);
+            swingWordUntil = Time.time + 1.3f;
+        }
+
         static void Teach(float deltaTime)
         {
             var movement = PlayerMovement.Instance;
@@ -44,7 +54,7 @@ namespace BB
             {
                 if (did[i])
                     count++;
-                line += (did[i] ? "<color=#8BE36B>DONE</color>  <color=#8F8778>"
+                line += (did[i] ? "<color=#8BE36B>DONE</color>  <color=#CFC2AA>"
                     : "<color=#FFD36B>" + (i + 1) + ".</color>  <color=#FFF0CC>") + Step(i) + "</color>\n";
             }
 
@@ -82,6 +92,8 @@ namespace BB
             {
                 string question = dpsT < 4 && damagePerSecond > dpsShown
                     ? Mathf.RoundToInt((damagePerSecond - dpsShown) / Mathf.Max(1, Time.time - beganAt)) + " per second" : "PRACTICE";
+                if (Time.time < swingWordUntil)
+                    question = swingWord;
                 if (dpsText.text != question)
                     dpsText.text = question;
             }

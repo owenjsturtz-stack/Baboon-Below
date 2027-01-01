@@ -12,6 +12,15 @@ namespace BB
                 .Short((int)yaw).Vector(aim).Float(MultiplayerManager.Clock));
         }
 
+        /// <summary>Only for tests: whether it was hit a moment ago.</summary>
+        public bool JustHit => flash > .35f && flash < .72f;
+        /// <summary>Only for tests: makes a monster helpless for some seconds.</summary>
+        public void Stagger(float seconds)
+        {
+            stunFor = seconds;
+            SetState(EnemyState.Stun);
+        }
+
         public void ReadState(MessageBuffer message)
         {
             var enemyState = (EnemyState)message.Byte();
@@ -38,7 +47,10 @@ namespace BB
         {
             if (state == EnemyState.Stun)
             {
-                SoundPlayer.Play("stun", Center, .5f);
+                if (step == DizzyStep && !Boss)
+                    ShowDizzy();
+                else
+                    SoundPlayer.Play("stun", Center, .5f);
             }
         }
 
@@ -136,10 +148,11 @@ namespace BB
             return limb;
         }
 
-        public void LocalHit(float damage, Vector3 direction, float pow)
+        public void LocalHit(float damage, Vector3 direction, float pow, bool heavy = false)
         {
             flash = 1;
-            hitStop = .035f + .05f * pow;
+            StartTremble(direction, heavy);
+            StartFallBack(direction, pow, heavy);
             squash = Mathf.Min(1, squash + .4f + pow);
             barT = 3;
             if (!MultiplayerManager.IsHost)
@@ -231,16 +244,22 @@ namespace BB
 
             if (!Boss)
             {
-                if (hit.stun > .3f && state != EnemyState.Flung && state != EnemyState.Held && state != EnemyState.Spawn)
+                bool free = state != EnemyState.Flung && state != EnemyState.Held && state != EnemyState.Spawn;
+                if (free && !Dizzy && LosesBalance(hit))
+                {
+                    stunFor = DizzyTime;
+                    SetState(EnemyState.Stun, DizzyStep);
+                }
+                else if (free && !Dizzy && hit.stun > .3f)
                 {
                     stunFor = hit.stun;
                     SetState(EnemyState.Stun);
                 }
-                else if ((dmg > maxHp * .16f || hit.knock > 4) && Time.time > flinchAt
+                else if ((hit.heavy || dmg > maxHp * .16f || hit.knock > 4) && Time.time > flinchAt
                     && (state == EnemyState.Wind || state == EnemyState.Move || state == EnemyState.Idle || state == EnemyState.Recover)
                     && type.weight < 2 && elite != EliteKind.Giant)
                 {
-                    flinchAt = Time.time + 1.1f;
+                    flinchAt = Time.time + 1.6f;
                     stunFor = .32f;
                     SetState(EnemyState.Stun);
                 }

@@ -195,8 +195,8 @@ namespace BB
 
         static void OwnCodePage(Transform board)
         {
-            NewText(board, typed == "" ? "<color=#8F8778><size=60%>type your code...</size></color>"
-                : typed + (typed.Length < OnlineLobby.MaxCodeLength ? "<color=#8F8778>_</color>" : ""), .92f, new Vector2(-.19f, .160f),
+            NewText(board, typed == "" ? "<color=#CFC2AA><size=60%>type your code...</size></color>"
+                : typed + (typed.Length < OnlineLobby.MaxCodeLength ? "<color=#CFC2AA>_</color>" : ""), .92f, new Vector2(-.19f, .160f),
                 Color.white);
             string[] rows = { "1234567890", "QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM" };
             for (int r = 0; r < 4; r++)

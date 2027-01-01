@@ -100,6 +100,7 @@ namespace BB
             checking.Clear();
             playersMet.Clear();
             home.Clear();
+            ForgetKept();
             string code = "";
             if (Application.platform == RuntimePlatform.Android)
                 code = Norm(FromPc());
@@ -123,6 +124,16 @@ namespace BB
 
         /// <summary>For example before somebody else gets this headset.</summary>
         public static void LogOut()
+        {
+            if (!IsThisDevice || leaving)
+                return;
+            if (SaveSystem.Data.ownerKept)
+                GameManager.Instance.StartCoroutine(LogOut_());
+            else
+                Leave();
+        }
+
+        static void Leave()
         {
             try
             {
@@ -249,6 +260,7 @@ namespace BB
             }
 
             BanList.Tick();
+            KeepRights(now);
             if (IsThisDevice && !greeted && DungeonRun.phase == RunPhase.Camp && !LoadingScreen.IsShowing)
             {
                 greeted = true;

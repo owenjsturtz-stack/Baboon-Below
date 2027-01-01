@@ -31,7 +31,7 @@ namespace BB
             Atmosphere.Use(biome);
             var lightSources = new List<LightSource>();
             flames.Clear();
-            foreach (var mesh in new[] { wallMesh, floorMesh, propMesh, hallMesh, carpetMesh, vaultMesh, mk, mg, mi })
+            foreach (var mesh in new[] { wallMesh, floorMesh, propMesh, hallMesh, ruinMesh, campMesh, carpetMesh, vaultMesh, mk, mg, mi })
                 mesh.Clear();
             sv.Clear();
             sc.Clear();
@@ -113,7 +113,7 @@ namespace BB
                 (new Vector3(-2.0f, 0, -9.0f), 1.5f, 1.0f),
                 (new Vector3(2.0f, 0, -9.0f), 1.5f, 1.0f),
                 (new Vector3(8.5f, .69f, -9.0f), .8f, .7f),
-                (new Vector3(-9.2f, .69f, bayCenterZ[0]), .8f, .6f),
+                (TableAt + new Vector3(-.42f, TableTop, -.12f), .62f, .6f),
                 (new Vector3(10.95f, 0, 7.0f), 1.2f, .7f),
                 (new Vector3(9.2f, 0, -7.6f), 1.2f, .7f)
             })
@@ -171,7 +171,6 @@ namespace BB
             Rug(-1.3f, -7.8f, 1.3f, 11.6f);
             Rug(-10.0f, 4.1f, -1.3f, 5.9f, .012f);
             Rug(1.3f, 4.1f, 9.4f, 5.9f, .012f);
-            Rug(-10.4f, -6.2f, -7.4f, -3.0f, .012f);
             Rug(7.2f, -6.0f, 10.6f, -3.4f, .012f);
             Helpers.NewBoxCollider(target, Vector3.down * .5f, new Vector3(30, 1, 30), GameConstants.World, "floor");
             yield return null;

@@ -16,6 +16,10 @@ namespace BB
         public override Vector3 Center => position + Vector3.up * 1.5f * scale;
         public override Vector3 AimPoint => state == EnemyState.Stun ? core.Position : Center;
         public override float Bound => 3.4f * scale;
+        /// <summary>How much farther its blows reach because of its size.</summary>
+        float Reach01 => Mathf.Lerp(1, scale, .55f);
+        /// <summary>How deep it sinks to its knees, so that everybody can reach the heart.</summary>
+        float KneelDepth => .42f + .28f * Mathf.Clamp01(scale - 1);
 
         bool Right => Vector3.Dot(aimPoint - position, Quaternion.Euler(0, yaw, 0) * Vector3.right) > 0;
 
@@ -74,7 +78,7 @@ namespace BB
             {
                 float radius = Dist;
                 if (radius > 2.7f * scale)
-                    Walk(World.FlowBig(position, player.Feet, DirectionTo(player).normalized), type.speed * Quick * 1.15f, deltaTime);
+                    Walk(World.FlowBig(position, player.Feet, DirectionTo(player).normalized), type.speed * Quick * 1.15f * Reach01, deltaTime);
                 else
                     Face(DirectionTo(player), deltaTime);
                 if (cool > 0)
@@ -82,7 +86,7 @@ namespace BB
                 bool close = radius < 4.2f * scale;
                 bool front = Vector3.Angle(Forward, DirectionTo(player)) < 50;
                 int a;
-                if (!front && radius < 4)
+                if (!front && radius < 4 * Reach01)
                     a = Pick((5, 3f), (2, 1f));
                 else if (close)
                     a = Pick((1, 4f), (2, phase2 > 0 ? 2.4f : 1f), (5, 1.8f), (4, .5f));
@@ -178,7 +182,7 @@ namespace BB
             if (state == EnemyState.Wind)
             {
                 if (step == 1 || step == 2)
-                    VisualEffects.Warn(aimPoint, step == 2 ? 1.9f : 1.5f, new Color(1, .4f, .2f), WindupTime + .1f);
+                    VisualEffects.Warn(aimPoint, (step == 2 ? 1.9f : 1.5f) * Reach01, new Color(1, .4f, .2f), WindupTime + .1f);
                 if (step == 4)
                     SoundPlayer.Play("roar_golem", position, 1);
                 else
@@ -252,9 +256,9 @@ namespace BB
             {
                 if (Once(.16f, deltaTime))
                 {
-                    Quake(aimPoint, step == 2 ? 2.4f : 1.9f, new Color(1, .8f, .5f));
+                    Quake(aimPoint, (step == 2 ? 2.4f : 1.9f) * Reach01, new Color(1, .8f, .5f));
                     struck = false;
-                    Near01(aimPoint, step == 2 ? 1.75f : 1.35f, 1.2f, 5);
+                    Near01(aimPoint, (step == 2 ? 1.75f : 1.35f) * Reach01, 1.2f, 5);
                 }
             }
 
@@ -402,7 +406,7 @@ namespace BB
 
             lean = Mathf.Lerp(lean, ln, Helpers.Damp(9, deltaTime));
             kneel = Mathf.Lerp(kneel, kn, Helpers.Damp(5, deltaTime));
-            FindBone("Body").Move(new Vector3(0, -.42f * kneel + Mathf.Abs(width) * .05f * amount, 0));
+            FindBone("Body").Move(new Vector3(0, -KneelDepth * kneel + Mathf.Abs(width) * .05f * amount, 0));
             FindBone("Body").Rotate(lean * .3f, 0, width * 3 * amount);
             FindBone("Chest").Rotate(lean * .7f, tw, 0);
             var hd = Target != null ? Quaternion.Inverse(rotation) * (Target.head - (position + Vector3.up * 2.9f * scale))
@@ -411,8 +415,9 @@ namespace BB
             FindBone("Head").Rotate(-lean * .7f + Mathf.Clamp(-hd.y * 6, -5, 26), headY - tw,
                 state == EnemyState.Stun ? Mathf.Sin(StateTime * 5) * 9 : 0);
             FindBone("Jaw").Rotate(jaw);
-            FindBone("Leg_L").Rotate(-width * 24 * amount - kneel * 26);
-            FindBone("Leg_R").Rotate(width * 24 * amount - kneel * 26);
+            float fold = 26 + 52 * Mathf.Clamp01(scale - 1);
+            FindBone("Leg_L").Rotate(-width * 24 * amount - kneel * fold);
+            FindBone("Leg_R").Rotate(width * 24 * amount - kneel * fold);
             if (!init)
             {
                 init = true;

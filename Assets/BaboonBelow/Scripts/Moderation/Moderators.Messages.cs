@@ -327,6 +327,16 @@ namespace BB
                     if (!player.local)
                         player.badge = message.Bool();
                     break;
+                case Sub.Invite:
+                    HearOffer(player, message);
+                    break;
+                case Sub.Yes:
+                case Sub.No:
+                    HearAnswer(player, message, sub == Sub.Yes);
+                    break;
+                case Sub.Room:
+                    HearRoom(player, message);
+                    break;
                 case Sub.Home:
                 {
                     var t = Player.Get(message.Byte());

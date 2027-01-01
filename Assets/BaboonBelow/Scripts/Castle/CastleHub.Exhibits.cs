@@ -98,7 +98,7 @@ namespace BB
         static void Displays()
         {
             var data = SaveSystem.Data;
-            string key = data.weapons.Count + "/" + data.relics.Count + "/" + data.realms + "/" + data.wins + "/" + data.bossKills;
+            string key = data.weapons.Count + "/" + data.relics.Count + "/" + data.realms + "/" + data.wins + "/" + data.bossKills + "/" + MonstersMet;
             for (int i = 0; i < 18; i++)
                 key += PlayerArmor.Best(i) + 1;
             if (key == showKey && shows)
@@ -171,7 +171,7 @@ namespace BB
                     {
                         int best = PlayerArmor.Best(set * 3 + k);
                         text += (best >= 0 ? ColorCode(Weapon.RarCol[best]) + ArmorType.All[set * 3 + k].name + "</color>"
-                            : "<color=#8F8778>" + ArmorType.All[set * 3 + k].name + "  (not found yet)</color>") + "\n";
+                            : "<color=#CFC2AA>" + ArmorType.All[set * 3 + k].name + "  (not found yet)</color>") + "\n";
                     }
 
                     return text + "<size=90%>All three: " + ArmorType.SetText[set] + "</size>";
@@ -215,11 +215,12 @@ namespace BB
                     : C).Add((mesh, point + new Vector3(0, .05f, .20f), Quaternion.Euler(-8, 0, 0), Vector3.one * sc));
                 var label = GameMenus.Text(shows,
                     count > 0 ? nm + "\n<size=80%><color=#FFD98A>beaten " + count + (count == 1 ? " time" : " times")
-                    : "???\n<size=80%><color=#A79C8C>not beaten yet", .85f, Color.white, 1.3f);
+                    : "???\n<size=80%><color=#DCCFB6>not beaten yet", .85f, Color.white, 1.3f);
                 label.transform.localPosition = point + new Vector3(0, -.62f, .08f);
                 label.transform.localRotation = Quaternion.Euler(0, 180, 0);
             }
 
+            MonsterShelf();
             World.Show(shows, "trophy boards", World.hallM, G);
             World.Show(shows, "items", items, A);
             World.Show(shows, "gear", gear, B);
@@ -234,11 +235,21 @@ namespace BB
                 kingBanana.localScale = Vector3.one * 3.4f;
             }
 
-            var heading = GameMenus.Text(shows, data.wins > 0 ? "THE GOLDEN BANANA\n<size=70%>won back " + data.wins
+            var post = new GameObject("banana sign").transform;
+            post.SetParent(shows, false);
+            post.localPosition = new Vector3(0, .52f, -5.66f);
+            post.localRotation = Quaternion.Euler(14, 180, 0);
+            BoardControls.Thing(post, "menu_plank", new Vector3(0, 0, .03f), new Vector3(1.36f / 1.62f, .25f / .255f, 1), .9f);
+            foreach (float x in new[] { -.46f, .46f })
+            {
+                var leg = BoardControls.Thing(post, "menu_plank", new Vector3(x, -.26f, .065f), new Vector3(.66f / 1.62f, .07f / .255f, 1), .7f);
+                leg.localRotation *= Quaternion.Euler(0, 0, 90);
+            }
+
+            var heading = GameMenus.Text(post, data.wins > 0 ? "THE GOLDEN BANANA\n<size=70%>won back " + data.wins
                 + (data.wins == 1 ? " time" : " times") : "THE GOLDEN BANANA BELONGS HERE\n<size=70%>the Mandrill King has it", .8f,
                 new Color(1, .85f, .4f), 1.7f);
-            heading.transform.localPosition = new Vector3(0, .52f, -5.72f);
-            heading.transform.localRotation = Quaternion.Euler(14, 180, 0);
+            heading.transform.localPosition = new Vector3(0, .004f, -.012f);
         }
 
         // ---------- level and numbers
@@ -271,7 +282,7 @@ namespace BB
             r.rectTransform.pivot = new Vector2(.5f, 1);
             r.lineSpacing = 8;
             float next = 0;
-            string R(string first, string value) => "<color=#C9B99A>" + first + "</color>  <color=#FFFFFF>" + value + "</color>\n";
+            string R(string first, string value) => "<color=#E4D6B6>" + first + "</color>  <color=#FFFFFF>" + value + "</color>\n";
             string Pc(float v) => "+" + Mathf.RoundToInt(v) + "%";
             GameMenus.Add(new Interactable { transform = board, radius = .01f, tick = deltaTime =>
             {
@@ -309,9 +320,6 @@ namespace BB
         // ---------- the regulars
         static readonly (string name, Vector3 at, float yaw, int fur, int hat, int set, int parts, string[] say)[] folk =
         {
-            ("Kiki", new Vector3(-8.35f, 0, -6.35f), 40, 2, 1, -1, 0,
-                new[] { "Swing your arms, push the floor behind you!", "I once climbed that tower for a banana.",
-                "Vines, ivy, walls... everything is a ladder." }),
             ("Old Rafi", new Vector3(-8.7f, 0, 5.0f), 75, 4, 0, 1, 7,
             new[] { "Each portal is a different world.", "Beat a boss and a new portal wakes up.",
             "The Frozen Palace waits at the very end." }),

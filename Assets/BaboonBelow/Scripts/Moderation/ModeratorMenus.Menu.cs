@@ -42,11 +42,9 @@ namespace BB
                 hold = new GameObject("moderator menu").transform;
                 hold.SetParent(GameManager.Instance.transform, false);
                 parent = hold;
-                GameMenus.Slab(hold, new Vector3(0, -Height * .5f - .055f, .012f), .030f, .13f, silver, .024f);
             }
 
-            GameMenus.Slab(parent, new Vector3(0, 0, .022f), Width + .03f, Height + .03f, silver, .022f);
-            GameMenus.Slab(parent, new Vector3(0, 0, .010f), Width, Height, blue, .020f);
+            GameMenus.Tablet(parent, Width, Height, silver, hold);
             face = new GameObject("face").transform;
             face.SetParent(parent, false);
             if (hold)

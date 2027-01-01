@@ -64,13 +64,15 @@ namespace BB
             done?.Invoke(problem);
         }
 
-        /// <summary>Gives the room up on this headset. The code is used, so coming back needs a new one from the owner.</summary>
+        /// <summary>Gives the room up. Only the owner can give it back.</summary>
         public static void LogOut()
         {
             if (!IsThisDevice)
                 return;
-            LeaveTeam();
-            GameMenus.Toast("LOGGED OUT", "This headset has no moderator powers any more", 4, new Color(1, .75f, .5f));
+            if (SaveSystem.Data.roomKept)
+                GameManager.Instance.StartCoroutine(LogOut_());
+            else
+                LeaveForGood();
         }
 
         static void LeaveTeam()

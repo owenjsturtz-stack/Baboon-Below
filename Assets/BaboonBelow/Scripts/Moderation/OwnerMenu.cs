@@ -23,8 +23,7 @@ namespace BB
         /// <summary>The hand that holds the board does not press it.</summary>
         public static Transform Held => hold;
 
-        static readonly Color frame = new Color(.95f, .70f, .16f);
-        static readonly Color back = new Color(.13f, .08f, .17f);
+        static readonly Color frame = new Color(1.7f, 1.18f, .34f);
         static readonly Color gold = new Color(1, .84f, .36f);
         public static void Close()
         {
@@ -56,11 +55,9 @@ namespace BB
                 hold = new GameObject("owner menu").transform;
                 hold.SetParent(GameManager.Instance.transform, false);
                 parent = hold;
-                GameMenus.Slab(hold, new Vector3(0, -Height * .5f - .055f, .012f), .030f, .13f, frame, .024f);
             }
 
-            GameMenus.Slab(parent, new Vector3(0, 0, .022f), Width + .03f, Height + .03f, frame, .022f);
-            GameMenus.Slab(parent, new Vector3(0, 0, .010f), Width, Height, back, .020f);
+            GameMenus.Tablet(parent, Width, Height, frame, hold);
             face = new GameObject("face").transform;
             face.SetParent(parent, false);
             if (hold)
@@ -195,6 +192,7 @@ namespace BB
                     });
             }
 
+            NewText("A new one: PLAYERS, a name, MAKE MODERATOR", 4.95f, GameMenus.Cream, .20f);
             Back("home");
             Shut();
         }

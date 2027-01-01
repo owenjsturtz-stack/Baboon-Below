@@ -8,7 +8,7 @@ using UnityEngine;
 namespace BB
 {
     /// <summary>
-    /// The owner's five moderators. The owner signs a roster with five rooms, and whoever types the code of a room first looks after
+    /// The owner's five moderators. The owner signs a roster with five rooms, and whoever gets a room from the owner looks after
     /// it. A moderator can send players home, ban them and take their own bans back, nothing else. The owner is out of their reach:
     /// every headset checks that for itself, so not even a changed game can ban the owner. (How it travels is in Roster.cs.)
     /// </summary>
@@ -33,7 +33,7 @@ namespace BB
         /// <summary>Who may walk into a room: its own moderator and the owner.</summary>
         public static bool MayEnter(int row) => GameOwner.IsThisDevice || Mine == row;
         public static bool MayEnter(Player player, int row) => player.local ? MayEnter(row) : player.owner || player.staff == row;
-        // ---------- using a code
+        // ---------- getting a room
         /// <summary>The secrets of a moderator. They never leave this headset.</summary>
         sealed class Keys
         {
@@ -67,7 +67,7 @@ namespace BB
         static byte[][] Derive(string code) => GameOwner.Derive(code, "Baboon Below room 1|");
         static string Vault(int row, int g) => "vault|" + (row + 1) + "|" + g;
         static string Label(int row, RoomSlot slot) => "code|" + (row + 1) + "|" + slot.generation + "|" + slot.shelf;
-        /// <summary>Types a code at a door. The answer is null when it worked, or a short reason for the player.</summary>
+        /// <summary>Claims a room with the key that the owner handed over. The answer is null when it worked, or a short reason for the player.</summary>
         public static void TryCode(int room, string code, Action<string> done)
         {
             string norm = Norm(code);

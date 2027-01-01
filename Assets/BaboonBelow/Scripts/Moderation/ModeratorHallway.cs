@@ -140,25 +140,27 @@ namespace BB
                 }
 
                 Helpers.NewBoxCollider(gate.door, new Vector3(0, 1.3f, 0), new Vector3(1.94f, 2.6f, .16f), GameConstants.World, "door");
-                var plate = GameMenus.Slab(home, place + offset * .44f + Vector3.up * 2.92f, 2.1f, .42f, new Color(.10f, .13f, .20f), .05f);
-                plate.localRotation = Quaternion.LookRotation(-offset + Vector3.up * .34f);
+                var plank = BoardControls.Thing(home, "menu_plank", place + offset * .42f + Vector3.up * 2.90f,
+                    new Vector3(2.1f / 1.62f, .40f / .255f, 1.2f), .72f);
+                var lean = Quaternion.LookRotation(-offset + Vector3.up * .34f);
+                plank.localRotation = lean * Quaternion.Euler(0, 180, 0);
                 gate.sign = GameMenus.Text(home, r < 0 ? "MODERATORS" : "", 2.3f, tint);
-                gate.sign.transform.localPosition = place + offset * .475f + Vector3.up * 2.91f;
-                gate.sign.transform.localRotation = plate.localRotation;
+                gate.sign.transform.localPosition = place + offset * .49f + Vector3.up * 2.925f;
+                gate.sign.transform.localRotation = lean;
                 if (r < 0)
                     continue;
                 float right = r == 4 ? 1.48f : 1.62f;
-                frames.Add((N("pad"), place + offset * .235f + side * right + Vector3.up * 1.12f, rotation, Vector3.one));
-                var pad = new GameObject("keypad " + (r + 1)).transform;
+                World.PieceIn(hall, "hand_plate", place + offset * .25f + side * right + Vector3.up * 1.12f, rotation, Vector3.one,
+                    Atmosphere.lights);
+                var pad = new GameObject("hand plate " + (r + 1)).transform;
                 pad.SetParent(hall, false);
                 pad.localPosition = place + offset * .29f + side * right + Vector3.up * 1.12f;
                 gate.veil = new InvisibleBarrier(target, place, offset, World.denC[r], () => Moderators.Claimed(k)
                     ? Moderators.Sign(k) + " and the owner" : "its moderator and the owner");
-                GameMenus.Add(new Interactable { transform = pad, radius = .24f, color = tint, title = () => "Keypad of Room " + (k + 1),
+                GameMenus.Add(new Interactable { transform = pad, radius = .24f, color = tint, title = () => "Hand of Room " + (k + 1),
                     info = () => Moderators.Claimed(k) ? "This room belongs to " + Moderators.Sign(k)
-                    : "Type your moderator code.\nYou get it from the owner of the game", isAllowed = () => hall.gameObject.activeSelf
-                    && !GameOwner.IsThisDevice && !Moderators.IsThisDevice && !Moderators.Claimed(k),
-                    onUse = height => ModeratorMenus.Keypad(k) });
+                    : "Nobody has this room yet.\nThe owner chooses who gets it", isAllowed = () => hall.gameObject.activeSelf
+                    && !GameOwner.IsThisDevice && !Moderators.IsThisDevice, onUse = height => ModeratorMenus.TouchPlate(k) });
                 var den = World.denRoot[r];
                 var middle = World.DenMid(r);
                 ModeratorMenus.RoomBoard(den, r, middle - offset * 1.95f + Vector3.up * 1.12f, Helpers.YawOf(offset));

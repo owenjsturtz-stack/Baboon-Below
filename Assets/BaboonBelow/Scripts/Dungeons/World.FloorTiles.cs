@@ -61,9 +61,6 @@ namespace BB
                         Shaft(room, point);
                     if (Deep(letter))
                         DigPit(room, point, x, z);
-                    else if (letter != 'X')
-                        Slab(floorMesh, point + new Vector3(-1, 0, -1), 2, 2, 2, 2, true, vector => CornerShade(room, vector), 1,
-                            (a, b) => (Noise(a * 3, b * 3) - .5f) * .03f);
                     bool Way(int a, int b) => !room.Stone(a, b) && (NavOf(room.map[a, b]) == 0 || room.map[a, b] == 'H');
                     switch (letter)
                     {
@@ -76,8 +73,7 @@ namespace BB
                             if (best == 4)
                                 hallMesh.Add("column", point, Quaternion.identity, new Vector3(.82f, .90f * roofY / 4.4f, .82f));
                             else
-                                propMesh.Add("pillar", point, Quaternion.Euler(0, random.IntBelow(4) * 90, 0),
-                                    new Vector3(1, 1.12f * roofY / 4.4f, 1));
+                                Pillar(point, .33f, roofY);
                             Helpers.Post(room.root, point - middle, best == 4 ? .28f : .34f, roofY, "pillar");
                             break;
                         }
@@ -171,6 +167,10 @@ namespace BB
                 }
             }
 
+            if (biome.cut.isRock)
+                RockLayer(room, true);
+            else
+                StoneFloor(room);
             PitFloor(room);
         }
 

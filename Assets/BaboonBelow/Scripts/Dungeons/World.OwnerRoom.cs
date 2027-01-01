@@ -163,8 +163,8 @@ namespace BB
             foreach (int s in new[] { -1, 1 })
             {
                 hallMesh.Add("window", new Vector3(mx + s * 2.15f, 1.25f, OwnerRoomMaxZ - .02f), back, .66f, 1);
-                propMesh.Add("goldpile", new Vector3(mx + s * 2.35f, 0, OwnerRoomMaxZ - .75f), Quaternion.Euler(0, s * 60, 0), 1.45f);
-                propMesh.Add("goldpile", new Vector3(mx + s * 1.45f, .25f, OwnerRoomMaxZ - .45f), Quaternion.Euler(0, s * 110, 0), .75f);
+                campMesh.Add("coins_heap", new Vector3(mx + s * 2.35f, 0, OwnerRoomMaxZ - .75f), Quaternion.Euler(0, s * 60, 0), 1.45f);
+                campMesh.Add("coins_heap", new Vector3(mx + s * 1.45f, .25f, OwnerRoomMaxZ - .45f), Quaternion.Euler(0, s * 110, 0), .75f);
                 Solid(new Vector3(mx + s * 2.4f, .22f, OwnerRoomMaxZ - .7f), new Vector3(1.0f, .44f, 1.0f));
                 mi.Add("i_golden", new Vector3(mx + s * 2.3f, .72f, OwnerRoomMaxZ - .85f), Quaternion.Euler(30, s * 50, 20), 1.5f, 1);
                 mi.Add("i_golden", new Vector3(mx + s * 2.62f, .52f, OwnerRoomMaxZ - 1.05f), Quaternion.Euler(60, s * 10, 0), 1.3f, 1);

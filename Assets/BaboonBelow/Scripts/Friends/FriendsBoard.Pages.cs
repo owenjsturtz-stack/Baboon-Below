@@ -9,7 +9,7 @@ namespace BB
     {
         static void Find(Transform board)
         {
-            GameMenus.Label(board, typed == "" ? "<color=#8F8778>type a name...</color>" : Nice(typed) + "_", .42f,
+            GameMenus.Label(board, typed == "" ? "<color=#CFC2AA>type a name...</color>" : Nice(typed) + "_", .42f,
                 new Vector2(-.34f, .165f), Color.white);
             Keys(board, -.34f, .075f, letter =>
             {

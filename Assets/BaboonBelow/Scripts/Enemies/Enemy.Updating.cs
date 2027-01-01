@@ -322,13 +322,13 @@ namespace BB
                 size = .01f;
             float q = Mathf.Sin(squash * 9) * squash * .16f;
             root.localScale = new Vector3(size * (1 + q), size * (1 - q), size * (1 + q));
-            root.SetPositionAndRotation(position + VisOff, Quaternion.Euler(0, yaw, 0));
+            root.SetPositionAndRotation(position + VisOff + Tremble, FallBack(deltaTime) * Quaternion.Euler(0, yaw, 0));
             if (!frozen && hitStop <= 0)
                 Anim(deltaTime);
             var color = frozen ? new Color(.45f, .8f, 1, .62f) : elite != EliteKind.None
                 ? EliteCol(elite).WithAlpha(.16f + .07f * Mathf.Sin(Time.time * 5)) : Color.clear;
             if (state == EnemyState.Stun && !Boss)
-                color = new Color(1, 1, .6f, .18f);
+                color = new Color(1, 1, .8f, .07f);
             color = Extra(color);
             color = Color.Lerp(color, new Color(1, 1, 1, .9f), flash * flash);
             material.SetColor(ShaderIds.Flash, color);
@@ -344,7 +344,7 @@ namespace BB
             if (elite != EliteKind.None && Helpers.Chance(deltaTime * 9))
                 VisualEffects.Emit(VisualEffects.T.Glow, Center + Random.insideUnitSphere * type.radius * scale * 1.3f, Vector3.up * .5f,
                     .11f, .7f, EliteCol(elite));
-            if (state == EnemyState.Stun && Helpers.Chance(deltaTime * 8))
+            if (state == EnemyState.Stun && Helpers.Chance(deltaTime * (Dizzy ? 22 : 8)))
             {
                 var angle = Time.time * 6;
                 VisualEffects.Emit(VisualEffects.T.Star, position + Vector3.up * (type.flies ? .4f : type.height * scale + .15f)
@@ -374,7 +374,7 @@ namespace BB
             body.shadow.localScale = Vector3.one
                 * (radius * 2.7f * Mathf.Clamp01(size / Mathf.Max(.01f, scale)) / (1 + Mathf.Max(0, position.y - groundY) * .35f));
             barT -= deltaTime;
-            bool bar = barT > 0 && !Boss && kind != EnemyKind.Dummy;
+            bool bar = SaveSystem.Data.hitNumbers && barT > 0 && !Boss && kind != EnemyKind.Dummy;
             if (body.healthBar.gameObject.activeSelf != bar)
                 body.healthBar.gameObject.SetActive(bar);
             if (bar)

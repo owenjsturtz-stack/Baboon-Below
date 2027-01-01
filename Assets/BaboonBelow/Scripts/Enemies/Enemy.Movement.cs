@@ -33,7 +33,7 @@ namespace BB
 
             if (face)
                 Face(direction, deltaTime);
-            return World.MoveFoe(ref position, (direction * speed + sep) * deltaTime, radius, type.flies, false);
+            return World.MoveFoe(ref position, (direction * (speed * DungeonRun.LastOnesHurry) + sep) * deltaTime, radius, type.flies, false);
         }
 
         /// <summary>Walks around obstacles towards the target player. Throws a rock when the player cannot be reached.</summary>

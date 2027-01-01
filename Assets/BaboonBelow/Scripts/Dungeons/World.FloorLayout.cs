@@ -87,7 +87,11 @@ namespace BB
                 RoomType.Smith, RoomType.Captive
             };
             if (floor > 0)
+            {
                 ex.Add(RoomType.Arena);
+                ex.Add(RoomType.Idol);
+            }
+
             random.Shuffle(ex);
             for (int i = 3; i < extra; i++)
                 roomTypes.Add(ex[i - 3]);

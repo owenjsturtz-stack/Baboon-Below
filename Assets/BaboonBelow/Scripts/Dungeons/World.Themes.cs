@@ -13,6 +13,7 @@ namespace BB
             var middle = room.center;
             var lightSources = room.lights;
             int best = System.Array.IndexOf(Biome.All, biome);
+            bigPiece = false;
             foreach (var edge in room.edges)
             {
                 var w = edge.foot;
@@ -20,8 +21,7 @@ namespace BB
                 int count = (edge.side % 2 == 0 ? room.width : room.height) / 2;
                 if (edge.door)
                 {
-                    if (!(rooms[room.link[edge.side]].type == RoomType.Secret || room.type == RoomType.Secret))
-                        propMesh.Add("arch", w + inn * .05f, Quaternion.LookRotation(inn), new Vector3(1.02f, 1, 1.05f));
+                    Doorway(room, edge);
                     continue;
                 }
 
@@ -36,85 +36,14 @@ namespace BB
 
                 var rotation = Quaternion.LookRotation(inn);
                 float k = random.Float();
-                if (best == 4)
-                {
-                    PalaceWall(room, lightSources, random, w, inn, rotation, k);
-                }
-                else if (best == 0)
-                {
-                    if (k < .22f)
-                    {
-                        propMesh.Add("banner", w + inn * .06f + Vector3.up * 3.35f, rotation, 1.05f, 1);
-                    }
-                    else if (k < .36f)
-                    {
-                        propMesh.Add("root", w + inn * .12f + Vector3.up * 3.6f, rotation, 1.25f, 1);
-                    }
-                    else if (k < .46f)
-                    {
-                        propMesh.Add("chain", w + inn * .25f + Vector3.up * 4.3f, rotation, 1, 1);
-                    }
-                    else if (k < .60f)
-                    {
-                        propMesh.Add("skulls", w + inn * .55f, rotation * Quaternion.Euler(0, random.FloatBetween(-20, 20), 0), 1.05f);
-                    }
-                    else if (k < .74f)
-                    {
-                        propMesh.Add("shroom_small", w + inn * .45f, Quaternion.Euler(0, random.FloatBetween(0, 360), 0), 1.4f);
-                        Glow(lightSources, w + inn * .5f + Vector3.up * .35f, new Color(.25f, .75f, .8f), 3.2f, .10f);
-                    }
-                    else if (k < .84f)
-                    {
-                        propMesh.Add("fern", w + inn * .5f, Quaternion.Euler(0, random.FloatBetween(0, 360), 0), 1.1f);
-                    }
-                    else if (k < .92f)
-                    {
-                        propMesh.Add("rock_b", w + inn * .5f, Quaternion.Euler(0, random.FloatBetween(0, 360), 0), 1.05f);
-                    }
-                }
+                if (best == 0)
+                    CryptWall(lightSources, random, w, inn, rotation, k);
                 else if (best == 1)
-                {
-                    if (k < .20f)
-                        propMesh.Add("gear", w + inn * .08f + Vector3.up * random.FloatBetween(1.7f, 2.4f),
-                            rotation * Quaternion.Euler(0, 0, random.FloatBetween(0, 90)), 1.05f, 1);
-                    else if (k < .38f)
-                        propMesh.Add("chain", w + inn * .25f + Vector3.up * 4.3f, rotation, 1.1f, 1);
-                    else if (k < .56f)
-                        propMesh.Add("basalt", w + inn * .55f, rotation * Quaternion.Euler(0, random.FloatBetween(0, 360), 0), 1.05f);
-                    else if (k < .66f)
-                        propMesh.Add("anvil", w + inn * .7f, rotation * Quaternion.Euler(0, random.FloatBetween(-50, 50), 0), 1);
-                    else if (k < .78f)
-                        propMesh.Add("bones", w + inn * .6f, Quaternion.Euler(0, random.FloatBetween(0, 360), 0), 1.2f);
-                    else if (k < .88f)
-                        propMesh.Add("banner", w + inn * .06f + Vector3.up * 3.35f, rotation, 1.05f, 1);
-                }
+                    ForgeWall(random, w, inn, rotation, k);
+                else if (best == 2)
+                    MineWall(lightSources, random, w, inn, rotation, k);
                 else
-                {
-                    if (k < .26f)
-                    {
-                        propMesh.Add("crystal_big", w + inn * .55f, Quaternion.Euler(0, random.FloatBetween(0, 360), 0),
-                            random.FloatBetween(.85f, 1.2f));
-                        Glow(lightSources, w + inn * .7f + Vector3.up * .9f, new Color(.35f, .85f, 1.05f), 5, .22f);
-                    }
-                    else if (k < .48f)
-                    {
-                        propMesh.Add("crystal_small", w + inn * .45f, Quaternion.Euler(0, random.FloatBetween(0, 360), 0), 1.4f);
-                        Glow(lightSources, w + inn * .5f + Vector3.up * .4f, new Color(.65f, .4f, 1f), 3.2f, .12f);
-                    }
-                    else if (k < .66f)
-                    {
-                        propMesh.Add("rock_a", w + inn * .55f, Quaternion.Euler(0, random.FloatBetween(0, 360), 0), 1.05f);
-                    }
-                    else if (k < .78f)
-                    {
-                        propMesh.Add("skulls", w + inn * .5f, rotation, 1);
-                    }
-                    else if (k < .90f)
-                    {
-                        propMesh.Add("stalactite", w + inn * .4f + Vector3.up * 4.3f, Quaternion.Euler(0, random.FloatBetween(0, 360), 0),
-                            1.2f, 1);
-                    }
-                }
+                    PalaceWall(room, lightSources, random, w, inn, rotation, k);
             }
         }
 
@@ -126,9 +55,11 @@ namespace BB
             float length = (p1 - startPoint).magnitude;
             if (!corridor.secret)
             {
-                Torch(lightSources, corridor.middle - offset * (length * .28f) + side * (corridor.Half(length * .22f, 1) - .02f)
+                // the open door needs the first meter and a half of the wall
+                float away = Mathf.Min(Mathf.Max(length * .28f, 1.66f), length * .5f - .3f);
+                Torch(lightSources, corridor.middle - offset * away + side * (corridor.Half(length * .5f - away, 1) - .02f)
                     + Vector3.up * 1.7f, -side, .9f);
-                Torch(lightSources, corridor.middle + offset * (length * .28f) - side * (corridor.Half(length * .78f, -1) - .02f)
+                Torch(lightSources, corridor.middle + offset * away - side * (corridor.Half(length * .5f + away, -1) - .02f)
                     + Vector3.up * 1.7f, side, .9f);
             }
             else
@@ -145,12 +76,10 @@ namespace BB
             var middle = room.center;
             var lightSources = room.lights;
             int best = System.Array.IndexOf(Biome.All, biome);
-            if (best == 0 || best == 1)
-            {
-                for (int i = -1; i <= 1; i++)
-                    propMesh.Add("beam", middle + new Vector3(0, 4.02f, i * halfHeight * .55f), Quaternion.identity,
-                        new Vector3(halfWidth / 2f, 1.15f, 1.2f), 1);
-            }
+            if (best <= 2 && !OpenToSky(room))
+                RoofBeams(room);
+            if (best is 1 or 2 && room.type == RoomType.Boss)
+                HallLights(room);
 
             if (best == 2)
             {
@@ -230,11 +159,11 @@ namespace BB
 
         static readonly string[][] bits =
         {
-            new[] { "rubble", "rock_c", "fern", "bones", "shroom_small", "rock_c" },
-            new[] { "rubble", "rock_c", "bones", "basalt", "rubble", "rock_c" },
-            new[] { "crystal_small", "rubble", "rock_c", "crystal_small", "bones", "rock_c" },
+            new[] { "stones_loose", "rock_c", "fern", "rubble", "fern", "stones_loose" },
+            new[] { "rubble", "stones_loose", "stones_loose", "basalt", "rubble", "stones_loose" },
+            new[] { "crystal_small", "rubble", "stones_loose", "boulder", "stones_loose", "rubble" },
             new[] { "rubble", "rock_c", "rubble", "rock_c", "rubble", "rock_c" },
-            new[] { "crystal_small", "rubble", "rock_c", "crystal_small", "rubble", "rock_c" }
+            new[] { "rubble", "stones_loose", "boulder", "stones_loose", "rubble", "stones_loose" }
         };
         /// <summary>Small stones, bones, plants and crystals on the floor. Only to look at.</summary>
         static void Clutter(Room room, SeededRandom random)
@@ -274,9 +203,9 @@ namespace BB
                 put++;
                 string key = bits[best][random.IntBelow(6)];
                 float s = key == "basalt" ? random.FloatBetween(.18f, .30f) : key == "fern" ? random.FloatBetween(.28f, .55f)
-                    : key == "bones" ? random.FloatBetween(.55f, .9f) : key == "rubble" ? random.FloatBetween(.35f, .7f)
+                    : key == "bones" ? random.FloatBetween(.55f, .9f) : key == "rubble" ? random.FloatBetween(.35f, .7f) : key == "boulder" ? random.FloatBetween(.30f, .5f) : key == "stones_loose" ? random.FloatBetween(.55f, 1.0f)
                     : key == "crystal_small" ? random.FloatBetween(.25f, .55f) : random.FloatBetween(.35f, .8f);
-                propMesh.Add(key, point, Quaternion.Euler(0, random.FloatBetween(0, 360), 0), s, .7f);
+                Batch(key).Add(key, point, Quaternion.Euler(0, random.FloatBetween(0, 360), 0), s, .7f);
             }
         }
     }

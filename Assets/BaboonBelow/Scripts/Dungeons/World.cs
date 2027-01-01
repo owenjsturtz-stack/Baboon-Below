@@ -13,11 +13,10 @@ namespace BB
         public static bool lava, ready;
         public static Room currentRoom;
         static Transform root;
-        static Material wallM, floorM, propM, lavaM, flameM, slabM;
-        static Mesh slabMesh;
+        static Material wallM, floorM, propM, lavaM, flameM;
         static readonly int[] stepX = { 0, 1, 0, -1 };
         static readonly int[] stepZ = { 1, 0, -1, 0 };
-        public static readonly int[] IconOf = { 14, 0, 1, 2, 13, 5, 8, 9, 4, 15, 6, 14, 3, 14, 1, 15, 3, 11, 4 };
+        public static readonly int[] IconOf = { 14, 0, 1, 2, 13, 5, 8, 9, 4, 15, 6, 14, 3, 14, 1, 15, 3, 11, 4, 3 };
         public static Color TypeCol(RoomType roomType) => roomType switch
         {
             RoomType.Combat => new Color(1, .95f, .85f),
@@ -36,13 +35,14 @@ namespace BB
             RoomType.Well => new Color(.45f, .8f, 1),
             RoomType.Smith => new Color(1, .7f, .35f),
             RoomType.Captive => new Color(1, .85f, .6f),
+            RoomType.Idol => new Color(1, .82f, .35f),
             _ => Color.white
         };
         public static readonly string[] TypeName =
         {
             "Entrance", "Fight", "Elite Fight", "Treasure", "Uncle Bo's Shop", "Boon Shrine", "Cursed Totem", "Orb Rush", "Resting Spot",
             "Secret Stash", "BOSS", "Way Down", "Castle", "Climbing Tower", "The Arena", "Rune Levers", "Wishing Well", "The Smith",
-            "Prisoner"
+            "Prisoner", "Golden Idol"
         };
         // ---------- planning
         static readonly bool Tall = false;
@@ -101,6 +101,20 @@ namespace BB
             propM.SetColor(ShaderIds.Glow, new Color(1.5f, 1.4f, 1.3f));
             propM.SetFloat(ShaderIds.Facet, 1);
             propM.SetColor(ShaderIds.Tint, biome.props);
+            ruinM = M("Ruins", false);
+            AssetLoader.Detail(ruinM);
+            ruinM.SetColor(ShaderIds.Glow, new Color(1.9f, 1.75f, 1.6f));
+            ruinM.SetColor(ShaderIds.Tint, biome.props);
+            AssetLoader.Char("Ruins").SetColor(ShaderIds.Mul, biome.props);
+            campM = M("Camp", false);
+            showM = M("Items", false);
+            showM.SetColor(ShaderIds.Glow, new Color(1.5f, 1.4f, 1.3f));
+            showM.SetFloat(ShaderIds.Facet, 1);
+            hatM = M("Gear", false);
+            AssetLoader.Detail(campM);
+            campM.SetColor(ShaderIds.Glow, new Color(1.9f, 1.75f, 1.6f));
+            campM.SetColor(ShaderIds.Tint, biome.props);
+            AssetLoader.Char("Camp").SetColor(ShaderIds.Mul, biome.props);
             if (AssetLoader.HasTex("Decor_a"))
             {
                 decorM = M("Decor", false);
@@ -122,15 +136,6 @@ namespace BB
                 flameM = AssetLoader.Make("Flame");
             HallMats();
             hallM.SetColor(ShaderIds.Tint, biome.props);
-            if (biome == Biome.All[4])
-            {
-                wallM.SetColor(ShaderIds.Tint, new Color(.72f, .82f, 1.05f));
-                floorM.SetColor(ShaderIds.Tint, new Color(.70f, .80f, 1.05f));
-            }
-
-            slabM = new Material(AssetLoader.Char(biome.wall, true));
-            if (!slabMesh)
-                slabMesh = MeshShapes.RoundBox(new Vector3(1.42f, 1.55f, .16f), .06f);
         }
 
         public static void ClearAll()

@@ -124,8 +124,9 @@ namespace BB
             float fr = 0;
             if (state == EnemyState.Wind)
             {
-                hx = 28;
-                bx = 7;
+                float down = Helpers.Smooth(0, WindupTime * .35f, StateTime);
+                hx = Mathf.Lerp(hx, 31, down);
+                bx = 9 * down;
                 fr = Mathf.Max(0, Mathf.Sin(StateTime * 13)) * -55;
             }
 

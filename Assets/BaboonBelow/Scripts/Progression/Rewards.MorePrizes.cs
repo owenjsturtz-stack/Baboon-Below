@@ -36,6 +36,8 @@ namespace BB
             new Vector3(0, .02f, 0)
         };
         static readonly float[] showSize = { 1.05f, .92f, 1.25f, 2.0f };
+        /// <summary>How far the middle of a helmet, a chest piece, bracers and a charm is above the table.</summary>
+        static readonly float[] restHeight = { .14f, .19f, .10f, .07f };
         /// <summary>A piece of armor on a stand. Yours forever once you take it.</summary>
         public static Interactable GearStand(Vector3 place, ArmorPiece piece, Room otherRoom)
         {
@@ -45,8 +47,8 @@ namespace BB
             var root = new GameObject("armor").transform;
             root.SetParent(otherRoom.root, false);
             root.position = place;
-            var pedestal = Helpers.NewObject("pedestal", root, AssetLoader.Mesh("pedestal"), AssetLoader.Char("Props"));
-            pedestal.transform.localScale = new Vector3(.62f, .55f, .62f);
+            var stand = new LootStand(root, otherRoom, LootStand.Kind.Table);
+            stand.ShowWorth(piece.rarity);
             var piv = new GameObject("piece").transform;
             piv.SetParent(root, false);
             for (int s = 0; s < (armorType.slot == 2 ? 2 : 1); s++)
@@ -57,12 +59,6 @@ namespace BB
                     + (armorType.slot == 2 ? new Vector3(s == 0 ? -.10f : .10f, 0, 0) : Vector3.zero);
             }
 
-            var material = new Material(AssetLoader.EffectMaterial("fx_glow"));
-            material.SetColor(ShaderIds.Color, piece.Tint.WithAlpha(.7f));
-            var gl = Helpers.NewObject("glow", root, MeshShapes.Disc, material).transform;
-            gl.localPosition = Vector3.up * .40f;
-            gl.localScale = Vector3.one * .85f;
-            var beam = piece.rarity >= 2 ? Beam(root, piece.Tint, .16f + .09f * (piece.rarity - 2)) : null;
             if (piece.rarity >= 3)
                 SoundPlayer.Jingle("rare");
             else
@@ -75,7 +71,7 @@ namespace BB
             }
 
             Interactable thing = null;
-            thing = GameMenus.Add(new Interactable { transform = root, offset = Vector3.up * .68f, radius = .28f, room = otherRoom,
+            thing = GameMenus.Add(new Interactable { transform = root, offset = Vector3.up * 1.02f, radius = .30f, room = otherRoom,
                 label = "gear", color = piece.Tint, title = () => armorType.name,
                 info = () => piece.Head + "  " + ArmorType.SlotName[slot].ToLower() + "\n" + piece.Lines
                 + (Better() ? "\n<color=#B8FFB0>Grab it to put it on</color>"
@@ -101,15 +97,8 @@ namespace BB
             } });
             thing.tick = deltaTime =>
             {
-                float size = showSize[armorType.slot] * Mathf.Max(.01f, Helpers.OutBack(thing.pop)) * (1 + .1f * thing.hover);
-                piv.localPosition = Vector3.up * (.74f + Mathf.Sin(Time.time * 2) * .02f);
-                piv.localRotation = Quaternion.Euler(armorType.slot == 2 ? 20 : 0, Time.time * 45, 0);
-                piv.localScale = Vector3.one * size;
-                FaceBeam(beam, 0);
-                if (piece.rarity > 0 && Helpers.Chance(deltaTime * (2 + 2 * piece.rarity)))
-                    VisualEffects.Emit(piece.rarity >= 3 ? VisualEffects.T.Star : VisualEffects.T.Glow,
-                        root.position + Vector3.up * .6f + UnityEngine.Random.insideUnitSphere * .35f, Vector3.up * .4f, .07f, .9f,
-                        piece.Tint);
+                float size = showSize[armorType.slot] * Mathf.Max(.01f, Mathf.SmoothStep(0, 1, thing.pop));
+                stand.Put(piv, restHeight[armorType.slot], thing.hover, size);
             };
             return thing;
         }
@@ -127,14 +116,13 @@ namespace BB
             var root = new GameObject("relic").transform;
             root.SetParent(otherRoom.root, false);
             root.position = place;
-            var pedestal = Helpers.NewObject("pedestal", root, AssetLoader.Mesh("pedestal"), AssetLoader.Char("Props"));
-            pedestal.transform.localScale = new Vector3(.62f, .55f, .62f);
+            var stand = new LootStand(root, otherRoom, LootStand.Kind.Table);
+            stand.ShowWorth(3);
             var m = Helpers.NewObject("relic", root, AssetLoader.Mesh(Relic.All[next].mesh), AssetLoader.Char("Gear")).transform;
             var tint = new Color(1, .82f, .3f);
-            var beam = Beam(root, tint, .34f);
             SoundPlayer.Jingle("rare");
             Interactable thing = null;
-            thing = GameMenus.Add(new Interactable { transform = root, offset = Vector3.up * .62f, radius = .26f, room = otherRoom,
+            thing = GameMenus.Add(new Interactable { transform = root, offset = Vector3.up * .98f, radius = .28f, room = otherRoom,
                 label = "relic", color = tint, title = () => Relic.All[next].name,
                 info = () => Relic.All[next].line + "\n<color=#B8FFB0>A relic! Grab it, it stays in the castle forever</color>",
                 onUse = height =>
@@ -148,13 +136,10 @@ namespace BB
             } });
             thing.tick = deltaTime =>
             {
-                m.localPosition = Vector3.up * (.46f + Mathf.Sin(Time.time * 1.7f) * .03f);
-                m.localRotation = Quaternion.Euler(0, Time.time * 40, 0);
-                m.localScale = Vector3.one * 1.9f * Mathf.Max(.01f, Helpers.OutBack(thing.pop));
-                FaceBeam(beam, 1);
-                if (Helpers.Chance(deltaTime * 7))
-                    VisualEffects.Emit(VisualEffects.T.Star, root.position + Vector3.up * .65f + UnityEngine.Random.insideUnitSphere * .35f,
-                        Vector3.up * .35f, .09f, .9f, tint);
+                stand.Put(m, 0, thing.hover, 1.9f * Mathf.Max(.01f, Mathf.SmoothStep(0, 1, thing.pop)));
+                if (Helpers.Chance(deltaTime * 1.2f))
+                    VisualEffects.Emit(VisualEffects.T.Star, root.position + Vector3.up * 1.0f + UnityEngine.Random.insideUnitSphere * .16f,
+                        Vector3.zero, .09f, .35f, tint);
             };
         }
     }

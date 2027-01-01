@@ -51,7 +51,7 @@ namespace BB
                     m.key = -1;
                 }, .36f));
                 Remember(ButtonAt(f, 0, -.075f, .66f, .085f, "OPEN MY MENU", GameMenus.Purple, () => Open(), .36f));
-                Remember(ButtonAt(f, 0, -.205f, .66f, .085f, m.sure ? "REALLY? YOU NEED YOUR CODE TO COME BACK" : "LOG OUT", GameMenus.Red,
+                Remember(ButtonAt(f, 0, -.205f, .66f, .085f, m.sure ? "REALLY? ONLY THE OWNER CAN GIVE IT BACK" : "LOG OUT", GameMenus.Red,
                     () =>
                 {
                     if (!m.sure)
@@ -65,7 +65,6 @@ namespace BB
                     m.key = -1;
                     Close();
                     Moderators.LogOut();
-                    GameMenus.Toast("LOGGED OUT", "Type the code at the door to come back", 3.5f, iceColor);
                 }, .32f));
             }
             else
@@ -93,7 +92,7 @@ namespace BB
                 unmod[i].isAllowed = () => GameOwner.IsThisDevice && Moderators.Claimed(k);
             }
 
-            GameMenus.Label(board, "Free rooms show the code you can give away", .30f, new Vector2(0, -.335f), GameMenus.Cream, 1.2f);
+            GameMenus.Label(board, "To give a room away: open your menu, PLAYERS, MAKE MODERATOR", .30f, new Vector2(0, -.335f), GameMenus.Cream, 1.2f);
         }
 
         static void Ask(int row)
@@ -102,7 +101,7 @@ namespace BB
                 return;
             var parent = Panel("UNMOD " + Moderators.Sign(row).ToUpper() + "?", .84f, .52f);
             parent.position += Vector3.up * .24f;
-            GameMenus.Label(parent, "Moderator of room " + (row + 1) + ". The room gets a new code.", .28f, new Vector2(0, .115f),
+            GameMenus.Label(parent, "Moderator of room " + (row + 1) + ". The room is free again after that.", .28f, new Vector2(0, .115f),
                 GameMenus.Cream, .78f);
             ButtonAt(parent, 0, .035f, .72f, .08f, "UNMOD AND UNDO THEIR BANS", GameMenus.Red, () => Unmod(row, true), .32f);
             ButtonAt(parent, 0, -.060f, .72f, .08f, "UNMOD, KEEP THEIR BANS", GameMenus.Red, () => Unmod(row, false), .32f);
@@ -125,17 +124,9 @@ namespace BB
                 }
 
                 SoundPlayer.PlayUi("thunder", .6f);
-                GameMenus.Toast("UNMODDED", name + " is not a moderator any more. Room " + (row + 1) + " has a new code", 4,
+                GameMenus.Toast("UNMODDED", name + " is not a moderator any more. Room " + (row + 1) + " is free again", 4,
                     new Color(1, .84f, .36f));
             });
-        }
-
-        static string Dashed(string code)
-        {
-            string text = "";
-            for (int i = 0; i < code.Length; i++)
-                text += (i > 0 && i % 4 == 0 && code[i] != '-' && code.IndexOf('-') < 0 ? "-" : "") + code[i];
-            return text;
         }
 
         static void Rows()
@@ -146,9 +137,7 @@ namespace BB
                 if (button == null || !button.transform)
                     return;
                 bool claimed = Moderators.Claimed(i);
-                string code = GameOwner.IsThisDevice && !claimed ? Dashed(Moderators.Code(i)) : "";
-                button.label.text = "ROOM " + (i + 1) + "   " + (claimed ? Moderators.Sign(i) : code == "" ? "free"
-                    : "free   <color=#FFD36B>" + code + "</color>");
+                button.label.text = "ROOM " + (i + 1) + "   " + (claimed ? Moderators.Sign(i) : "free");
                 button.Color_(claimed ? GameMenus.Blue : GameMenus.Grey);
             }
         }

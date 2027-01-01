@@ -234,9 +234,6 @@ namespace BB
                         GameOwner.TryCode(value, null);
                         ok = () => !GameOwner.Trying;
                         break;
-                    case "logout":
-                        GameOwner.LogOut();
-                        break;
                     case "real":
                         max = 20;
                         ok = () => Player.All.Exists(player => player.owner);
@@ -355,7 +352,7 @@ namespace BB
                     }
 
                     case "key":
-                        OwnerRoom.Keypad();
+                        OwnerRoom.TouchPlate();
                         break;
                     case "flat":
                         OwnerMenu.flat = value != "off";
@@ -468,7 +465,7 @@ namespace BB
                         if (first != "" && !StepStaff(first, words, ref ok, ref max) && !StepBadge(first)
                             && !StepHit(first, words, ref ok, ref max) && !StepFloor(first, words, ref ok, ref max)
                             && !StepCamera(first, words, ref ok, ref max)
-                            && !StepTurning(first, words, ref ok, ref max) && !StepFeel(first, words, ref ok, ref max))
+                            && !StepTurning(first, words, ref ok, ref max) && !StepFeel(first, words, ref ok, ref max) && !StepFights(first, words, ref ok, ref max) && !StepView(first, words) && !StepPal(first, words, ref ok, ref max) && !StepRights(first, words, ref ok, ref max))
                             TestSettings.Log("UNKNOWN STEP " + first);
                         break;
                 }

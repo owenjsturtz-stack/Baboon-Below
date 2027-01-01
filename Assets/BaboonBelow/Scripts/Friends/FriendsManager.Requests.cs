@@ -106,6 +106,7 @@ namespace BB
                         break;
                     inviter = friend;
                     inviteIp = address.Address.ToString();
+                    inviteCode = "";
                     inviteTill = Time.unscaledTime + 75;
                     GameMenus.Toast(friend.name.ToUpper() + " INVITES YOU!", DungeonRun.phase == RunPhase.Camp
                         ? "Press JOIN on the friends board" : "Open the menu to join", 6, new Color(1, .85f, .4f));
@@ -227,7 +228,8 @@ namespace BB
 
         public static void Invite(KnownPlayer person)
         {
-            if (Online(person.uid) == null)
+            bool far = Online(person.uid) == null;
+            if (far && Far(person.uid) == null)
                 return;
             if (MultiplayerManager.role == MultiplayerManager.Role.Client)
             {
@@ -244,7 +246,10 @@ namespace BB
             if (MultiplayerManager.role == MultiplayerManager.Role.Solo)
                 OnlineLobby.Quietly();
             invited.Add(person.uid);
-            Tell(person.uid, "IN");
+            if (far)
+                InviteFar(person);
+            else
+                Tell(person.uid, "IN");
             SaveSystem.Data.invites++;
             GameMenus.Toast("INVITE SENT", "to " + person.name, 2.5f, new Color(1, .85f, .4f));
             changes++;
@@ -265,7 +270,10 @@ namespace BB
 
             GameMenus.Close();
             GameMenus.Toast("JOINING " + person.name.ToUpper() + "...", "", 2, Color.white);
-            OnlineLobby.Visit(inviteIp);
+            if (inviteCode != "")
+                OnlineLobby.JoinByCode(inviteCode);
+            else
+                OnlineLobby.Visit(inviteIp);
         }
 
         /// <summary>You played together: remember them, so you can add them later.</summary>
@@ -350,8 +358,11 @@ namespace BB
             if (With(person.uid) != null)
                 return "playing with you";
             var online = Online(person.uid);
+            var far = online == null ? Far(person.uid) : null;
+            if (far != null)
+                return (far.floor > 0 ? "online, floor " + far.floor : "online") + (far.players > 1 ? "  " + far.players + "/4" : "");
             if (online == null)
-                return person.seen > 0 ? "last seen " + TimeAgo(person.seen) : "not on this Wi-Fi";
+                return person.seen > 0 ? "last seen " + TimeAgo(person.seen) : "not here now";
             return (online.floor > 0 ? "in a run, floor " + online.floor : "in the castle")
                 + (online.host || online.players > 1 ? "  " + online.players + "/4" : "");
         }

@@ -62,27 +62,27 @@ namespace BB
         static void PalaceWall(Room room, List<LightSource> lights, SeededRandom random, Vector3 w, Vector3 inn, Quaternion rotation,
             float k)
         {
-            if (k < .20f)
+            if (k < .14f)
             {
                 hallMesh.Add("longbanner", w + inn * .10f + Vector3.up * 1.25f, rotation, new Vector3(.92f, .98f, 1), 1);
             }
-            else if (k < .38f)
+            else if (k < .42f)
             {
-                hallMesh.Add("window", w + inn * .03f + Vector3.up * 1.05f, rotation, .98f, 1);
-                Glow(lights, w + inn * 1.1f + Vector3.up * 2.1f, new Color(.55f, .75f, 1.35f), 4.6f, 0);
+                ruinMesh.Add("window_cold", w + inn * .05f + Vector3.up * 1.15f, rotation, 1.08f, 1);
+                Glow(lights, w + inn * 1.1f + Vector3.up * 2.1f, new Color(.50f, .72f, 1.20f), 5.4f, 0);
             }
-            else if (k < .54f)
+            else if (k < .50f)
             {
                 hallMesh.Add("icespikes", w + inn * .55f, Quaternion.Euler(0, random.FloatBetween(0, 360), 0),
                     random.FloatBetween(.8f, 1.15f));
                 Glow(lights, w + inn * .7f + Vector3.up * .6f, new Color(.45f, .85f, 1.3f), 3.6f, .16f);
             }
-            else if (k < .68f)
+            else if (k < .74f)
             {
                 hallMesh.Add("snowpile", w + inn * .45f, rotation * Quaternion.Euler(0, random.FloatBetween(-20, 20), 0),
                     random.FloatBetween(1, 1.35f));
             }
-            else if (k < .80f)
+            else if (k < .84f)
             {
                 hallMesh.Add("statue", w + inn * .52f, rotation, .92f);
             }
@@ -113,8 +113,8 @@ namespace BB
         /// <summary>A small mirror picture for every room makes wet stone, ice and marble shine.</summary>
         static Material RoomFloor(Room room)
         {
-            float wet = biome == Biome.All[0] ? .75f : biome == Biome.All[1] ? .0f : biome == Biome.All[2] ? .55f : .30f;
-            float amt = biome == Biome.All[0] ? .62f : biome == Biome.All[1] ? .30f : biome == Biome.All[2] ? .72f : .85f;
+            float wet = biome == Biome.All[0] ? .52f : biome == Biome.All[1] ? .0f : biome == Biome.All[2] ? .22f : .30f;
+            float amt = biome == Biome.All[0] ? .55f : biome == Biome.All[1] ? .30f : biome == Biome.All[2] ? .34f : .80f;
             var middle = room.center + Vector3.up * .9f;
             var h = new Vector3(room.HalfWidth, 2.2f, room.HalfHeight);
             var material = new Material(floorM);

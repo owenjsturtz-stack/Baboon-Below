@@ -112,9 +112,19 @@ namespace BB
             Step("player");
             yield return WarmUp();
             Step("warm");
+            // tests begin in the castle, except when they want to see the main menu
+            bool menu = !testing || TestSettings.extra.ContainsKey("-bb-menu");
+            if (menu)
+            {
+                yield return World.BuildYard();
+                Step("yard");
+            }
+
             yield return CastleHub.Build();
             Step("castle");
             DungeonRun.Enter();
+            if (menu)
+                MainMenu.Open();
             yield return null;
             yield return null;
             HUD.Black(false);
@@ -245,7 +255,9 @@ namespace BB
                 Enemy.TickAll(dt);
                 Projectile.TickAll(dt);
                 DungeonRun.Tick(dt);
-                if (DungeonRun.phase == RunPhase.Camp)
+                if (MainMenu.IsOpen)
+                    MainMenu.Tick(dt);
+                else if (DungeonRun.phase == RunPhase.Camp)
                     CastleHub.Tick(dt);
                 Loot.Tick(dt);
                 Player.TickRevive(dt);
@@ -263,6 +275,8 @@ namespace BB
                 probeAt = Time.time + .15f;
                 Atmosphere.Probe(movement.head, AssetLoader.Char("Items"));
                 Atmosphere.Probe(movement.head, AssetLoader.Char("Props"));
+                Atmosphere.Probe(movement.head, AssetLoader.Char("Ruins"));
+                Atmosphere.Probe(movement.head, AssetLoader.Char("Camp"));
                 Atmosphere.Probe(movement.head, AssetLoader.Char("Gear"));
                 Atmosphere.Probe(movement.head, AssetLoader.Char("Hall"));
                 if (DungeonRun.phase == RunPhase.Camp || GameOwner.Hammer || Player.All.Count > 1)

@@ -155,9 +155,11 @@ namespace BB
             }
         }
 
-        public static void Chunks(string mesh, Material mat, Vector3 point, int count, float speed, float size, Vector3 direction = default)
+        public static void Chunks(string mesh, Material mat, Vector3 point, int count, float speed, float size, Vector3 direction = default) =>
+            Pieces(AssetLoader.Mesh(mesh), mat, point, count, speed, size, direction);
+
+        static void Pieces(Mesh m, Material mat, Vector3 point, int count, float speed, float size, Vector3 direction)
         {
-            var m = AssetLoader.Mesh(mesh);
             Chunk chunk = null;
             foreach (var q in chunks)
             {
@@ -361,7 +363,7 @@ namespace BB
 
         public static void Number(Vector3 point, string line, Color tint, float size)
         {
-            if (!SaveSystem.Data.numbers)
+            if (!SaveSystem.Data.hitNumbers)
                 return;
             DamageNumber damageNumber;
             if (freeNum.Count > 0)
@@ -411,7 +413,7 @@ namespace BB
 
         public static void HitSparks(Vector3 point, Vector3 delta, Color color, float pow)
         {
-            Emit(T.Star, point, Vector3.zero, .30f + .28f * pow, .13f, Color.Lerp(color, Color.white, .5f));
+            Emit(T.Star, point, Vector3.zero, .16f + .16f * pow, .10f, Color.Lerp(color, Color.white, .5f).WithAlpha(.7f));
             Burst(T.Spark, point, 4 + (int)(7 * pow), 2 + 3 * pow, .05f, .32f, color, delta * (2 + 2 * pow));
             Atmosphere.AddFlash(point, color.Brighter(.7f), 2.2f, .12f);
         }

@@ -157,7 +157,7 @@ namespace BB
         {
             if (!echo)
                 return;
-            var want = biome.IsCamp ? AudioReverbPreset.Livingroom : biome == Biome.All[0] ? AudioReverbPreset.Stoneroom
+            var want = biome == World.YardAir ? AudioReverbPreset.Forest : biome == Biome.All[0] ? AudioReverbPreset.Stoneroom
                 : biome == Biome.All[1] ? AudioReverbPreset.Cave : biome == Biome.All[2] ? AudioReverbPreset.StoneCorridor
                 : AudioReverbPreset.Auditorium;
             if (biome.IsCamp)

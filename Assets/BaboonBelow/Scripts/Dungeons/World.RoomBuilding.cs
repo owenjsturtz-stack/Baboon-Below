@@ -55,7 +55,6 @@ namespace BB
                     {
                         int k = count + j * 3 + i;
                         wallMesh.Quad(k, k + 1, k + 4, k + 3);
-                        wallMesh.Quad(k, k + 3, k + 4, k + 1);
                     }
                 }
             }
@@ -66,8 +65,7 @@ namespace BB
             Glow(room.lights, point + Vector3.down * 4.2f, biome.accent * 1.3f, 4.5f, .9f);
             if (room.type != RoomType.Boss)
                 return;
-            Slab(decorMesh2, point + new Vector3(-1, 0, -1), 2, 2, 2, 2, true, vector => CornerShade(room, vector), 1,
-                (a, b) => (Noise(a * 3, b * 3) - .5f) * .03f);
+            HallSlab(decorMesh2, point + new Vector3(-1, 0, -1), 2, 2, true, true, vector => CornerShade(room, vector));
             room.plug = Helpers.NewObject("plug", room.root, decorMesh2.Bake("plug", biome, room.lights, room.shadeSpots, room.center),
                 floorM);
             decorMesh2.Clear();
@@ -87,6 +85,15 @@ namespace BB
         /// <summary>A big stone block you can climb: stone sides, a ledge and a flat top.</summary>
         static void Block(Vector3 center, bool camp = false, float tall = 1)
         {
+            if (!camp)
+            {
+                if (biome.cut.isRock)
+                    RockBlock(center, tall);
+                else
+                    StoneBlock(center, tall);
+                return;
+            }
+
             int count = bprof.Length;
             for (int direction = 0; direction < 4; direction++)
             {
@@ -217,6 +224,12 @@ namespace BB
 
         static void Torch(List<LightSource> lights, Vector3 point, Vector3 inn, float s = 1)
         {
+            if (biome.cut != null && biome.cut.isRock)
+            {
+                MineLamp(lights, point, inn, s);
+                return;
+            }
+
             propMesh.Add("torch", point, Quaternion.LookRotation(inn), 1.35f * s, 1);
             var forward = point + inn * .32f * s + Vector3.up * .30f * s;
             flames.Add((forward, .17f * s, 0, biome.torch));
@@ -233,6 +246,8 @@ namespace BB
             lightSources.Clear();
             var middle = room.center;
             Edges(room);
+            if (room.type == RoomType.Start)
+                CampPlace(room);
             DressWalls(room, random);
             Tiles(room, random);
             Shell(room, random);
@@ -248,7 +263,11 @@ namespace BB
 
             Breakables(room, random);
             Clutter(room, new SeededRandom(room.seed + 5511));
+            SetPieces(room);
             room.altar = middle;
+            LightBreakables(room);
+            LitMeshBuilder.sun = OpenToSky(room) ? new Color(.17f, .29f, .34f) : Color.black;
+            LitMeshBuilder.sunDir = moonDirection.normalized;
             Skin(room.root, wallMesh, middle);
             AddMeshObject(room.root, "walls", wallMesh, wallM, lightSources, room.shadeSpots, middle);
             {
@@ -260,6 +279,10 @@ namespace BB
 
             AddMeshObject(room.root, "props", propMesh, propM, lightSources, noOcc, middle);
             AddMeshObject(room.root, "hall", hallMesh, hallM, lightSources, noOcc, middle);
+            AddMeshObject(room.root, "ruins", ruinMesh, ruinM, lightSources, noOcc, middle);
+            AddMeshObject(room.root, "camp", campMesh, campM, lightSources, noOcc, middle);
+            AddMeshObject(room.root, "things on show", showMesh, showM, lightSources, noOcc, middle);
+            LitMeshBuilder.sun = Color.black;
             AddMeshObject(room.root, "decor", decorMesh, decorM, lightSources, noOcc, middle);
             Flames(room.root, middle);
             for (int i = 0; i < room.walkable.Length; i++)

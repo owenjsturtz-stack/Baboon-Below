@@ -197,15 +197,38 @@ namespace BB
             return bytes;
         }
 
+        static string AsText(Keys keys) => string.Join("\n", keys.room, keys.generation, SignatureCheck.ToHex(keys.seed),
+            SignatureCheck.ToHex(keys.secretBox), keys.token, keys.publicKey, keys.mark, keys.device, keys.cert,
+            keys.sure ? "mine" : "trying");
+
+        /// <summary>The same way back. Null when something is wrong with the text.</summary>
+        static Keys FromText(string text)
+        {
+            var parts = (text ?? "").Split('\n');
+            if (parts.Length < 10 || !int.TryParse(parts[0], out int room) || !int.TryParse(parts[1], out int generation))
+                return null;
+            var keys = new Keys
+            {
+                room = Mathf.Clamp(room, 0, Rooms - 1),
+                generation = generation,
+                seed = SignatureCheck.UnHex(parts[2]),
+                secretBox = SignatureCheck.UnHex(parts[3]),
+                token = parts[4],
+                publicKey = parts[5],
+                mark = parts[6],
+                device = parts[7],
+                cert = parts[8],
+                sure = parts[9].Trim() == "mine"
+            };
+            return keys.seed?.Length != 32 || keys.secretBox == null ? null : keys;
+        }
+
         static void KeepMe()
         {
             try
             {
                 System.IO.Directory.CreateDirectory(SaveSystem.Folder);
-                System.IO.File.WriteAllText(MyFile,
-                    string.Join("\n", myKeys.room, myKeys.generation, SignatureCheck.ToHex(myKeys.seed),
-                    SignatureCheck.ToHex(myKeys.secretBox), myKeys.token, myKeys.publicKey, myKeys.mark, myKeys.device, myKeys.cert,
-                    myKeys.sure ? "mine" : "trying"));
+                System.IO.File.WriteAllText(MyFile, AsText(myKeys));
             }
             catch (Exception error)
             {
@@ -234,25 +257,8 @@ namespace BB
             {
                 if (!System.IO.File.Exists(MyFile))
                     return;
-                var parts = System.IO.File.ReadAllText(MyFile).Split('\n');
-                if (parts.Length < 10)
-                    return;
-                myKeys = new Keys
-                {
-                    room = Mathf.Clamp(int.Parse(parts[0]), 0, Rooms - 1),
-                    generation = int.Parse(parts[1]),
-                    seed = SignatureCheck.UnHex(parts[2]),
-                    secretBox = SignatureCheck.UnHex(parts[3]),
-                    token = parts[4],
-                    publicKey = parts[5],
-                    mark = parts[6],
-                    device = parts[7],
-                    cert = parts[8],
-                    sure = parts[9].Trim() == "mine"
-                };
-                if (myKeys.seed?.Length != 32 || myKeys.secretBox == null)
-                    myKeys = null;
-                else if (myKeys.sure)
+                myKeys = FromText(System.IO.File.ReadAllText(MyFile));
+                if (myKeys != null && myKeys.sure)
                     Mine = myKeys.room;
             }
             catch (Exception error)

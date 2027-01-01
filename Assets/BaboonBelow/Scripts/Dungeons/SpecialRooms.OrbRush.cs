@@ -49,6 +49,7 @@ namespace BB
                 otherRoom.center + forward * Mathf.Max(0, (Mathf.Abs(forward.x) > .5f ? otherRoom.HalfWidth : otherRoom.HalfHeight) - 3))
                 + Vector3.up * .66f;
             board.rotation = Quaternion.LookRotation(-forward);
+            GameMenus.Sign(board, .72f, .44f, .08f);
             rush.text = GameMenus.Text(board, "ORB RUSH", .8f, new Color(1, .75f, .35f));
             rush.text.transform.localPosition = Vector3.up * .22f;
             rush.button = new PushButton(board, Vector3.zero, .52f, .15f, "", GameMenus.Gold,

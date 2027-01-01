@@ -22,6 +22,8 @@ namespace BB
         /// <summary>Somewhere no player should ever be, for example behind a wall.</summary>
         public static bool Lost(Vector3 point)
         {
+            if (MainMenu.IsOpen)
+                return OutOfYard(point);
             if (DungeonRun.phase == RunPhase.Camp)
                 return !OwnerRoom.Contains(point) && !ModeratorHallway.Contains(point)
                     && (Mathf.Abs(point.x) > 13.6f || point.z < -11.8f || point.z > 16 || point.y < -1.5f || point.y > 12);

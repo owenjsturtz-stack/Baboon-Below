@@ -126,19 +126,28 @@ namespace BB
             float forward = Mathf.Sin(Time.time * speed + wobble);
             float a = forward * 38 + 8;
             float b = Mathf.Sin(Time.time * speed + wobble - .8f) * 36;
-            if (state == EnemyState.Act)
+            float spread = state == EnemyState.Wind ? Helpers.Smooth(0, WindupTime * .45f, StateTime) : 0;
+            float swept = 0;
+            if (spread > 0)
             {
-                a = 34 + forward * 6;
-                b = -30;
+                a = Mathf.Lerp(a, 62 + forward * 5, spread);
+                b = Mathf.Lerp(b, 24, spread);
             }
 
-            FindBone("Wing1_L").Rotate(0, state == EnemyState.Act ? -24 : 0, -a);
-            FindBone("Wing1_R").Rotate(0, state == EnemyState.Act ? 24 : 0, a);
+            if (state == EnemyState.Act)
+            {
+                a = 16 + forward * 5;
+                b = -34;
+                swept = 46;
+            }
+
+            FindBone("Wing1_L").Rotate(0, -swept, -a);
+            FindBone("Wing1_R").Rotate(0, swept, a);
             FindBone("Wing2_L").Rotate(0, 0, -b);
             FindBone("Wing2_R").Rotate(0, 0, b);
-            FindBone("Body").Rotate(state == EnemyState.Wind ? -24 : state == EnemyState.Act ? 22 : 6 + move * 3, 0,
+            FindBone("Body").Rotate(state == EnemyState.Wind ? -36 * spread : state == EnemyState.Act ? 30 : 6 + move * 3, 0,
                 state == EnemyState.Stun ? Mathf.Sin(StateTime * 14) * 30 : 0);
-            FindBone("Body").Move(Vector3.up * (-forward * .035f));
+            FindBone("Body").Move(Vector3.up * (-forward * .035f * (1 - spread) + spread * .16f));
         }
     }
 }

@@ -31,6 +31,7 @@ namespace BB
             Uncle();
             Upgrades();
             Friends();
+            FriendsTable();
             Style();
             Records();
             Learn();
@@ -67,6 +68,7 @@ namespace BB
 
         public static void Show()
         {
+            MainMenu.Forget();
             if (!built)
             {
                 root = World.BuildCamp();
@@ -121,12 +123,14 @@ namespace BB
 
         public static void Arrive()
         {
+            MainMenu.Leave();
             PlayerMovement.Instance.Teleport(Spawn + Helpers.OnCircle(MultiplayerManager.myId * 1.7f, .9f), 0);
             MakeDummy();
         }
 
         public static void Hide()
         {
+            MainMenu.Forget();
             turn++;
             OwnerRoom.Gone();
             ModeratorHallway.Gone();
@@ -142,6 +146,7 @@ namespace BB
             FriendsBoard.model = null;
             screen = marker = null;
             steps.Clear();
+            guests.Clear();
             for (int i = 0; i < 3; i++)
             {
                 swirl[i] = null;
@@ -328,7 +333,7 @@ namespace BB
         {
             "Swing your arms: push the ground behind you to run",
             "Push off the floor hard with both hands to hop",
-            "Hold grip to draw your club and bonk the dummy",
+            "Hold grip to draw your club. Swing your whole arm at the dummy",
             "Lift both hands high and smash the floor",
             "Hit the dummy to charge up, then pull the trigger"
         };
@@ -345,6 +350,7 @@ namespace BB
             if (!root)
                 return;
             FriendsTick();
+            GuestsTick();
             MachineTick(deltaTime);
             Teach(deltaTime);
             LobbyTick(deltaTime);

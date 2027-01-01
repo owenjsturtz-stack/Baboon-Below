@@ -43,32 +43,15 @@ namespace BB
 
             bool run = DungeonRun.phase == RunPhase.Dungeon || DungeonRun.phase == RunPhase.End || DungeonRun.sparring;
             bool show = run && !GameMenus.PanelOpen && blackA < .9f;
-            bottomPanel.gameObject.SetActive(show);
-            if (show)
+            HealthBeads.Tick(localPlayer, deltaTime);
+            WristBand.Tick(localPlayer, deltaTime);
+            // playing with the mouse, the hands are often out of sight
+            bool inView = show && (SaveSystem.Data.healthInView || ControllerInput.mode != ControllerInput.Mode.XR);
+            bottomPanel.gameObject.SetActive(inView);
+            if (inView)
             {
-                if (SaveSystem.Data.hud || ControllerInput.mode != ControllerInput.Mode.XR)
-                {
-                    PlaceInView(bottomPanel, new Vector3(0, -.47f, 1.06f));
-                    bottomPanel.localScale = Vector3.one;
-                }
-                else
-                {
-                    var trackedHand = movement.hands[SaveSystem.Data.leftHanded ? 1 : 0];
-                    var point = trackedHand.position - trackedHand.Forward * .05f + trackedHand.rotation * Vector3.up * .08f;
-                    bottomPanel.SetPositionAndRotation(point, Quaternion.LookRotation(point - movement.camT.position));
-                    bottomPanel.localScale = Vector3.one * .42f;
-                }
-
-                float progress = localPlayer.health / Mathf.Max(1, localPlayer.maxHp);
-                hpShow = Mathf.Lerp(hpShow, progress, Helpers.Damp(14, deltaTime));
-                hpGhost = hpGhost > hpShow ? Mathf.MoveTowards(hpGhost, hpShow, deltaTime * .35f) : hpShow;
-                Fill(healthFill, .34f, hpShow, .025f);
-                Fill(healthGhost, .34f, hpGhost, .025f);
-                healthMaterial.SetColor(ShaderIds.Color,
-                    progress < .3f ? Color.Lerp(new Color(1, .2f, .15f), new Color(1, .6f, .5f), Mathf.PingPong(Time.time * 3, 1))
-                    : progress < .6f ? new Color(1, .70f, .25f) : new Color(.45f, .88f, .38f));
-                SetNumber(healthText, ref shownHealth, Mathf.CeilToInt(localPlayer.health) * 10000 + Mathf.RoundToInt(localPlayer.maxHp),
-                    value => value / 10000 + " / " + value % 10000);
+                PlaceInView(bottomPanel, new Vector3(0, -.49f, 1.06f));
+                DrawBeads();
                 if (RunInventory.bananas != banWas)
                 {
                     if (RunInventory.bananas > banWas)
@@ -88,17 +71,17 @@ namespace BB
             topPanel.gameObject.SetActive(tb);
             if (tb)
             {
-                PlaceInView(topPanel, new Vector3(0, .46f, 1.5f));
+                PlaceInView(topPanel, new Vector3(0, .78f, 1.5f));
                 float progress = enemy.Hp01;
                 bossGhost = bossGhost > progress ? Mathf.MoveTowards(bossGhost, progress, deltaTime * .18f) : progress;
-                Fill(bossF, .90f, progress, 0);
-                Fill(bossG, .90f, bossGhost, 0);
+                Fill(bossF, BossBar, progress, 0);
+                Fill(bossG, BossBar, bossGhost, 0);
                 if (bossT.text != enemy.type.name)
                     bossT.text = enemy.type.name;
             }
 
             // map
-            bool mp = run && DungeonRun.phase == RunPhase.Dungeon && !DungeonRun.InFight && show && SaveSystem.Data.hud && World.ready
+            bool mp = run && DungeonRun.phase == RunPhase.Dungeon && !DungeonRun.InFight && show && SaveSystem.Data.healthInView && World.ready
                 && World.currentRoom != null;
             mapG.gameObject.SetActive(mp);
             if (mp)
@@ -120,7 +103,7 @@ namespace BB
 
             // combo
             int c = FightingMoves.Instance.combo;
-            bool cb = c >= 4 && show;
+            bool cb = c >= 4 && show && SaveSystem.Data.hitNumbers;
             combo.gameObject.SetActive(cb);
             if (cb)
             {
@@ -184,10 +167,10 @@ namespace BB
                 var point = weaponHand.hand.position + Vector3.up * .085f - (weaponHand.hand.position - movement.camT.position).normalized
                     * .02f;
                 chargeBars[i].SetPositionAndRotation(point, Quaternion.LookRotation(point - movement.camT.position));
-                Fill(chgF[i], .088f, progress, 0);
+                Fill(chgF[i], .066f, progress, 0);
                 float need = weaponType.Caster ? weaponType.cost : 1;
                 chgM[i].SetColor(ShaderIds.Color, warn[i] > 0 ? new Color(1, .2f, .15f) : progress >= need - .001f
-                    ? Color.Lerp(new Color(1, .85f, .3f), Color.white, .5f + .5f * Mathf.Sin(Time.time * 9)) : new Color(.55f, .65f, .8f));
+                    ? Color.Lerp(new Color(.96f, .80f, .46f), parchment, .5f + .5f * Mathf.Sin(Time.time * 5)) : new Color(.58f, .43f, .22f));
             }
 
             // screen tints

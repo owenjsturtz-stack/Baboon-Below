@@ -6,7 +6,7 @@ namespace BB
     public sealed partial class MandrillKingBoss : BossEnemy
     {
         protected override Transform HitBone(string name) => made && baboon != null ? baboon.BoneT(name) : null;
-        const float Size = 2.6f;
+        const float Size = 3.3f;
         BaboonModel baboon;
         Vector3 hipPosition, leftHand, rightHand, from, leftGoal, rightGoal;
         float airTime, sway, handPh;
@@ -18,7 +18,7 @@ namespace BB
         float LeapT => 1.0f / Mathf.Sqrt(Quick);
         public override Vector3 Center => made ? hipPosition - Vector3.up * .35f * Size : position + Vector3.up;
         public override Vector3 AimPoint => Center;
-        public override float Bound => 2.6f;
+        public override float Bound => 3.3f;
         protected override bool OwnsMotion => state == EnemyState.Act && step == 2;
         public override bool ParryOpen => step == 5
             && (state == EnemyState.Wind && StateTime > WindupTime - .26f || state == EnemyState.Act && StateTime < .08f);
@@ -41,7 +41,7 @@ namespace BB
                 {
                     bone = target,
                     offset = target.InverseTransformPoint(target.position + Quaternion.Euler(0, yaw, 0) * off),
-                    radius = range,
+                    radius = range * (Size / 2.6f),
                     damageFactor = mul,
                     weak = weak
                 };
@@ -90,14 +90,14 @@ namespace BB
             if (state == EnemyState.Move)
             {
                 float radius = Dist;
-                if (radius > 2.1f)
+                if (radius > 2.6f)
                     Walk(World.FlowBig(position, player.Feet, DirectionTo(player).normalized), type.speed * Quick * (radius > 6 ? 1.4f : 1),
                         deltaTime);
                 else
                     Face(DirectionTo(player), deltaTime);
                 if (cool > 0)
                     return;
-                int a = radius < 2.9f ? Pick((1, 3f), (5, 3f), (2, 1.2f), (7, .4f)) : radius < 6
+                int a = radius < 3.5f ? Pick((1, 3f), (5, 3f), (2, 1.2f), (7, .4f)) : radius < 6
                     ? Pick((2, 3f), (3, 2f), (4, 1.6f), (1, .5f), (7, .4f)) : Pick((2, 3f), (3, 3f), (4, 2f));
                 if (a == 7 && phase2 == 2)
                     a = 1;
@@ -135,7 +135,7 @@ namespace BB
                 {
                     shots = 0;
                     waves = 0;
-                    var target = step == 2 ? World.Clamp(player.Feet + player.velocity.Flat() * .35f, .8f) : position + Forward * 1.5f;
+                    var target = step == 2 ? World.Clamp(player.Feet + player.velocity.Flat() * .35f - DirectionTo(player).normalized * 1.5f, 1.3f) : position + Forward * 1.9f;
                     SetState(EnemyState.Act, step, target);
                     if (step == 4)
                     {
@@ -248,20 +248,20 @@ namespace BB
             if (state == EnemyState.Wind)
             {
                 if (step == 1)
-                    VisualEffects.Warn(position + Forward * 1.5f, 2.1f, new Color(1, .45f, .2f), WindupTime + .1f);
+                    VisualEffects.Warn(position + Forward * 1.9f, 2.4f, new Color(1, .45f, .2f), WindupTime + .1f);
                 if (step == 7 || step == 8)
                     SoundPlayer.Play("roar_king", Center, 1, step == 7 ? 1.2f : 1);
                 else
                     SoundPlayer.Play("ooh", Center, .8f, .55f);
                 if (step == 5)
-                    VisualEffects.Warn(position + Forward * 1.9f, 1.8f, new Color(1, .85f, .3f), WindupTime);
+                    VisualEffects.Warn(position + Forward * 2.2f, 2.1f, new Color(1, .85f, .3f), WindupTime);
             }
 
             if (state == EnemyState.Act && step == 2)
             {
                 from = position;
                 SoundPlayer.Play("jump", position, 1, .6f);
-                VisualEffects.Warn(aimPoint, 2.3f, new Color(1, .35f, .2f), LeapT);
+                VisualEffects.Warn(aimPoint, 2.7f, new Color(1, .35f, .2f), LeapT);
                 VisualEffects.Dust(position, 10, 1.6f, new Color(.55f, .5f, .5f, .5f));
             }
 
@@ -270,7 +270,7 @@ namespace BB
                 position = aimPoint;
                 Quake(position, 2.8f, new Color(1, .75f, .3f));
                 struck = false;
-                Near01(position, 2.1f, 1.25f, 6);
+                Near01(position, 2.5f, 1.25f, 6);
             }
         }
 

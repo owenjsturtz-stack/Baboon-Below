@@ -100,6 +100,8 @@ namespace BB
                 bind = new Matrix4x4[5];
                 for (int i = 0; i < 5; i++)
                     bind[i] = bones[gearBone[i]].worldToLocalMatrix * root.localToWorldMatrix;
+                for (int i = 0; i < 2; i++)
+                    wristAt[i] = root.InverseTransformPoint(bones[i == 0 ? "Hand_L" : "Hand_R"].position);
             }
 
             root.localScale = Vector3.one * scale;
@@ -173,6 +175,7 @@ namespace BB
         readonly Transform[] gear = new Transform[5];
         readonly int[] gearIs = new int[4];
         Matrix4x4[] bind;
+        readonly Vector3[] wristAt = new Vector3[2];
         static readonly string[] gearBone = { "Head", "Chest", "LowerArm_L", "Chest", "LowerArm_R" };
         /// <summary>Puts armor on: helmet, chest, bracers, charm.</summary>
         public void Wear(int[] v)
@@ -236,6 +239,17 @@ namespace BB
             group.localPosition = matrix.MultiplyPoint3x4(place);
             group.localRotation = matrix.rotation * rot;
             group.localScale = Vector3.one * matrix.lossyScale.x;
+        }
+
+        /// <summary>Straps a thing around the wrist. Its y axis points to the hand, its z axis to where I see it from above.</summary>
+        public void OnWrist(Transform thing, int hand, float beforeHand)
+        {
+            var along = hand == 0 ? Vector3.left : Vector3.right;
+            var matrix = bind[hand == 0 ? 2 : 4];
+            thing.SetParent(bones[hand == 0 ? "LowerArm_L" : "LowerArm_R"], false);
+            thing.localPosition = matrix.MultiplyPoint3x4(wristAt[hand] - along * beforeHand);
+            thing.localRotation = matrix.rotation * Quaternion.LookRotation(Vector3.up * .8f + Vector3.forward, along);
+            thing.localScale = Vector3.one * matrix.lossyScale.x;
         }
 
         public void Show(bool on)

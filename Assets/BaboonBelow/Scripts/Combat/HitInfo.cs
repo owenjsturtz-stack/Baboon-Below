@@ -7,12 +7,12 @@ namespace BB
     {
         public float damage, knock, burn, chill, stun;
         public Vector3 direction;
-        public bool crit, thrown, slam, back;
+        public bool crit, thrown, slam, back, heavy;
         public int attackerId;
         public void Write(MessageBuffer message)
         {
             message.Float(damage).Short((int)(knock * 100)).Short((int)(burn * 100)).Short((int)(chill * 100)).Short((int)(stun * 100))
-                .Vector(direction).Byte((crit ? 1 : 0) | (thrown ? 2 : 0) | (slam ? 4 : 0) | (back ? 8 : 0));
+                .Vector(direction).Byte((crit ? 1 : 0) | (thrown ? 2 : 0) | (slam ? 4 : 0) | (back ? 8 : 0) | (heavy ? 16 : 0));
         }
 
         public static HitInfo Read(MessageBuffer message)
@@ -32,6 +32,7 @@ namespace BB
             hit.thrown = (f & 2) != 0;
             hit.slam = (f & 4) != 0;
             hit.back = (f & 8) != 0;
+            hit.heavy = (f & 16) != 0;
             return hit;
         }
     }

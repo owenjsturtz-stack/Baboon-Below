@@ -122,6 +122,7 @@ namespace BB
                 Duty(now);
             if (!IsThisDevice)
                 return;
+            KeepRoom(now);
             Work(now);
             if (!GameOwner.IsThisDevice && OnlineLobby.Allowed && now > lookAt)
             {

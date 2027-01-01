@@ -5,15 +5,13 @@ using UnityEngine;
 
 namespace BB
 {
-    /// <summary>Everything about moderators that you press: the keypad at their doors, the small menu, the sign and the owner's board.</summary>
+    /// <summary>Everything about moderators that you press: the stone hand at their doors, the small menu, the sign and the owner's board.</summary>
     public static partial class ModeratorMenus
     {
-        const int CodeLen = 12;
         const int NameLen = 14;
         const float Width = .43f;
         const float Height = .50f;
-        static readonly Color silver = new Color(.72f, .77f, .84f);
-        static readonly Color blue = new Color(.07f, .11f, .21f);
+        static readonly Color silver = new Color(1.05f, 1.28f, 1.55f);
         static readonly Color iceColor = new Color(.70f, .86f, 1);
         static readonly Color redColor = new Color(.86f, .08f, .06f);
         static readonly Color badColor = new Color(1, .6f, .45f);
@@ -22,11 +20,11 @@ namespace BB
             float size = .28f) => new PushButton(parent, new Vector3(x, y, -.012f), width, height, text, color, action, size);
         static bool OnPc => Application.platform != RuntimePlatform.Android;
 
-        // ---------- the code at a moderator's door
+        // ---------- the letters for a sign
         static string typed = "";
         static int door;
         static bool wait;
-        static Transform keypad;
+        static Transform namePanel;
         static TextMeshPro shown, note;
         // ---------- the small menu of a moderator: a board in the left hand, or a panel on the PC
         static Transform hold, face;

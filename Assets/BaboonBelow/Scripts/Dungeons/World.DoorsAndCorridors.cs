@@ -33,7 +33,6 @@ namespace BB
                     {
                         int k = count + j * 3 + i;
                         wallMesh.Quad(k, k + 1, k + 4, k + 3);
-                        wallMesh.Quad(k, k + 3, k + 4, k + 1);
                     }
                 }
 
@@ -84,11 +83,13 @@ namespace BB
             Vector3 c = corridor.middle;
             DressLink(corridor, startPoint, p1, side);
             HallShell(corridor, startPoint, offset, side);
+            CorridorRails(corridor, startPoint, offset);
             bool xl = corridor.direction % 2 == 1;
             Skin(corridor.root, wallMesh, c);
             AddMeshObject(corridor.root, "walls", wallMesh, wallM, lightSources, noOcc, c);
             AddMeshObject(corridor.root, "floor", floorMesh, floorM, lightSources, noOcc, c);
             AddMeshObject(corridor.root, "props", propMesh, propM, lightSources, noOcc, c);
+            AddMeshObject(corridor.root, "ruins", ruinMesh, ruinM, lightSources, noOcc, c);
             Flames(corridor.root, c);
             var rot = Quaternion.LookRotation(offset);
             if (corridor.secret)
@@ -101,6 +102,7 @@ namespace BB
                 created.transform.position = wp + inn * .02f;
                 created.transform.rotation = Quaternion.LookRotation(inn);
                 created.transform.localScale = new Vector3(1.2f, 1.08f, 1);
+                LightUp(created.transform, "crackwall", room.lights);
                 var boxCollider = Helpers.NewBoxCollider(created.transform, new Vector3(0, 1.45f, 0), new Vector3(2.56f, 2.95f, .5f),
                     GameConstants.World);
                 room.breakables.Add(new Breakable { transform = created.transform, position = wp + inn * .1f, radius = 1.2f, height = 3,
@@ -109,47 +111,35 @@ namespace BB
                 return;
             }
 
-            var model = Helpers.NewObject("door", corridor.root, slabMesh, slabM);
-            corridor.slab = model.transform;
-            corridor.slab.localPosition = Vector3.up * 1.55f;
-            corridor.slab.localRotation = rot;
-            corridor.slabCol = Helpers.NewBoxCollider(corridor.slab, Vector3.zero, new Vector3(3, 3.1f, .4f), GameConstants.World);
+            HangDoor(corridor, rot);
             for (int s = 0; s < 2; s++)
             {
                 var tr = s == 0 ? corridor.roomB : corridor.roomA;
                 var inn = s == 0 ? -offset : offset;
-                var icon = Icon(corridor.slab, Emblem(tr), TypeCol(tr.type), 1.0f);
-                icon.transform.position = corridor.slab.position + inn * .17f + Vector3.up * .25f;
+                // the picture is burned into the wood
+                var color = new Color(.09f, .045f, .025f, .88f);
+                var face = corridor.slab.position + inn * .08f;
+                var icon = Icon(corridor.slab, Emblem(tr), color, .82f);
+                icon.transform.position = face + Vector3.up * 2.05f;
                 icon.transform.rotation = Quaternion.LookRotation(-inn);
-                var label = GameMenus.Text(corridor.slab, tr.type == RoomType.Combat || tr.type == RoomType.Elite ? RewardName(tr.reward)
-                    : TypeName[(int)tr.type], 1.5f, TypeCol(tr.type));
-                label.transform.position = corridor.slab.position + inn * .175f + Vector3.down * .55f;
+                if (!corridor.sealedDoor || tr.type is not (RoomType.Boss or RoomType.Exit))
+                    continue;
+                var label = GameMenus.Text(corridor.slab, DoorName(tr), 1.5f, signPaint);
+                label.transform.position = face + Vector3.up * .82f;
                 label.transform.rotation = Quaternion.LookRotation(-inn);
-                if (corridor.sealedDoor && tr.type is RoomType.Boss or RoomType.Exit)
-                {
-                    corridor.sealText = label;
-                }
-
-                var sg = Icon(s == 0 ? corridor.roomA.root : corridor.roomB.root, Emblem(tr), TypeCol(tr.type), .62f);
-                sg.transform.position = (s == 0 ? startPoint : p1) + inn * .42f + Vector3.up * 3.72f;
-                sg.transform.rotation = Quaternion.LookRotation(-inn);
-                corridor.sign[s] = sg;
+                corridor.sealText = label;
             }
 
             for (int s = 0; s < 2; s++)
             {
-                var material = new Material(AssetLoader.Make("Barrier"));
-                material.SetColor(ShaderIds.Color, biome.accent);
-                material.SetFloat(ShaderIds.Amt, 0);
-                var created = Helpers.NewObject("barrier", s == 0 ? corridor.roomA.root : corridor.roomB.root, MeshShapes.Quad, material);
-                created.transform.position = (s == 0 ? startPoint : p1) + Vector3.up * 1.5f;
-                created.transform.rotation = rot;
-                created.transform.localScale = new Vector3(3, 3.1f, 1);
-                created.SetActive(false);
-                corridor.gateBars[s] = created.transform;
-                var boxCollider = Helpers.NewBoxCollider(s == 0 ? corridor.roomA.root : corridor.roomB.root, Vector3.zero,
-                    new Vector3(xl ? .3f : 3, 3.1f, xl ? 3 : .3f), GameConstants.Barrier, "lock");
-                boxCollider.transform.position = created.transform.position + (s == 0 ? offset : -offset) * .12f;
+                var foot = s == 0 ? startPoint : p1;
+                var into = s == 0 ? offset : -offset;
+                var gateRoom = s == 0 ? corridor.roomA : corridor.roomB;
+                var owner = gateRoom.root;
+                corridor.gateBars[s] = HangGate(gateRoom, foot, into, Quaternion.LookRotation(-into));
+                var boxCollider = Helpers.NewBoxCollider(owner, Vector3.zero, new Vector3(xl ? .3f : 3, 3.1f, xl ? 3 : .3f),
+                    GameConstants.Barrier, "lock");
+                boxCollider.transform.position = foot + into * GateBehindWall + Vector3.up * 1.5f;
                 boxCollider.enabled = false;
                 corridor.barCol[s] = boxCollider;
             }
@@ -242,16 +232,7 @@ namespace BB
                     {
                         corridor.open = Mathf.MoveTowards(corridor.open, to, deltaTime / .95f);
                         float e = corridor.open * corridor.open * (3 - 2 * corridor.open);
-                        corridor.slab.localPosition = Vector3.up * (1.55f - 3.2f * e) + (corridor.open < 1 ? Random.insideUnitSphere * .008f
-                            : Vector3.zero);
-                        if (Helpers.Chance(deltaTime * 20))
-                            VisualEffects.Dust(corridor.middle, 1, 1, new Color(.55f, .5f, .45f, .4f));
-                        if (corridor.open >= 1)
-                        {
-                            corridor.slab.gameObject.SetActive(false);
-                        }
-
-                        Physics.SyncTransforms();
+                        SwingDoor(corridor, e);
                     }
                 }
 
@@ -261,12 +242,7 @@ namespace BB
                         continue;
                     var room = s == 0 ? corridor.roomA : corridor.roomB;
                     bool on = room.state == RoomState.Fight;
-                    corridor.barA[s] = Mathf.MoveTowards(corridor.barA[s], on ? 1 : 0, deltaTime * 2.5f);
-                    bool act = corridor.barA[s] > .01f;
-                    if (corridor.gateBars[s].gameObject.activeSelf != act)
-                        corridor.gateBars[s].gameObject.SetActive(act);
-                    if (act)
-                        corridor.gateBars[s].GetComponent<MeshRenderer>().sharedMaterial.SetFloat(ShaderIds.Amt, corridor.barA[s]);
+                    MoveGate(corridor, s, on, deltaTime);
                     bool col = on && room.Contains(PlayerMovement.Instance.head, .15f);
                     if (corridor.barCol[s].enabled != col)
                         corridor.barCol[s].enabled = col;

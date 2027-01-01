@@ -1,8 +1,8 @@
 # Baboon Below
 
-![The castle hall: the Code Machine on the left, a club in the hand, and a red carpet that leads to the glowing dungeon gate](docs/pictures/castle.jpg)
+![The cover: a baboon holds up a hammer and the golden banana, and behind the title Old Mossjaw raises his stone fists in front of the moon](docs/pictures/hero.jpg)
 
-Baboon Below is a VR dungeon adventure for Meta Quest. You are a baboon, and you move by pushing off the floor and walls with your hands, like in Gorilla Tag. Fight your way down, beat the Mandrill King and win back the golden banana.
+Baboon Below is a VR dungeon adventure for Meta Quest. You are a baboon, and you move by pushing off the floor and walls with your hands. Fight your way down, beat the Mandrill King and win back the golden banana.
 
 **[Download the game](../../releases/latest)** for Meta Quest 2, 3, 3S and Pro, or for a Windows PC with a VR headset.
 
@@ -10,33 +10,39 @@ Baboon Below is a VR dungeon adventure for Meta Quest. You are a baboon, and you
 
 ## The game
 
+![The start: a campfire at night, a wooden sign with PLAY ALONE, PLAY WITH FRIENDS, SETTINGS and QUIT, and the temple in the moonlight](docs/pictures/start.jpg)
+
 The rooms, traps, enemies, loot and events change every time you go down. Between runs you return to the castle. There you spend golden bananas on upgrades that last, pick your starting weapon and put on the armor you found.
 
-- 4 worlds, 13 kinds of enemies and 4 bosses
+- 4 worlds, 13 kinds of enemies and 4 bosses: a mossy crypt, a hot forge, a crystal mine and a frozen palace
 - 15 weapons with special moves
 - 38 boons that change how you fight
-- Secret rooms, climbing towers, lever puzzles and an arena
+- Secret rooms behind hollow walls, climbing towers, lever puzzles, a golden idol and an arena
+- Huge bosses: Old Mossjaw waits in a ruin under the night sky, the others in high halls
+- A shelf in the castle that collects a figure of every monster you beat
 - 36 achievements, a daily run, and curses if you want it harder
 - A film camera for photos and videos, with selfie, first person and third person view
 - Up to 4 players: join a public game, or make up your own code and meet your friends from any Wi-Fi
 
 | Mossy Crypt | Ember Forge |
 |:---:|:---:|
-| ![A slime in a mossy stone room](docs/pictures/mossy-crypt.jpg) | ![A dark tunnel with glowing lava cracks](docs/pictures/ember-forge.jpg) |
+| ![A heap of gold and a treasure chest in a mossy stone hall](docs/pictures/mossy-crypt.jpg) | ![A wooden bridge over glowing lava](docs/pictures/ember-forge.jpg) |
 | **Crystal Deep** | **Frozen Palace** |
-| ![A walking bomb and a hexer in a blue crystal cave](docs/pictures/crystal-deep.jpg) | ![A fight with a hexer on an icy marble floor](docs/pictures/frozen-palace.jpg) |
-| **The dungeon gate** | **Velvet Widow, one of the bosses** |
-| ![A stone baboon face with a golden portal in its mouth](docs/pictures/gate.jpg) | ![A giant purple spider, photographed in the castle hall](docs/pictures/widow.jpg) |
+| ![Rails that lead down into the mine](docs/pictures/crystal-deep.jpg) | ![A cold hall with tall windows, pillars and the well that leads down](docs/pictures/frozen-palace.jpg) |
+| **Old Mossjaw, the first boss** | **Velvet Widow, the queen of the mine** |
+| ![A stone giant with a glowing heart in a ruin under the full moon](docs/pictures/boss.jpg) | ![A giant purple spider in a dark cave](docs/pictures/widow.jpg) |
 
 ## Play together
 
-The big Code Machine in the castle gives you three choices:
+![A friend sits at the round table in the castle and waves, next to the friends board](docs/pictures/friends.jpg)
 
-![Two baboons wave next to the Code Machine, which shows the code MANGO42](docs/pictures/code-machine.jpg)
+The big Code Machine in the castle gives you three choices:
 
 - **Single player**: only you, nobody can join.
 - **Public game**: play with anyone. You get a random code like MANGO42.
 - **My own code**: make up a code and tell your friends. Whoever types the same code lands in your game, from any Wi-Fi in the world.
+
+Your friends sit down at the round table in the castle while they play. There you can join them or invite them with one push.
 
 You can always see your code over the gate, on the machine and in the menu. The game asks you once before it goes online. Online play is for players aged 13 and older.
 
@@ -44,11 +50,11 @@ You can always see your code over the gate, on the machine and in the menu. The 
 
 A baboon with a floating golden crown and THE OWNER under the name is the person who made the game. Your game checks that it is really them. The golden door in the castle leads to the owner's room.
 
-The owner can choose up to five moderators who help to keep the game friendly. They have a silver badge and their own rooms in a hallway of the castle.
+The owner can choose up to five moderators who help to keep the game friendly. They have a silver badge and their own rooms in a hallway of the castle. There are no codes for this: the game knows them by the Meta account on their headset, also after an update.
 
 The owner and the moderators can ban players who are mean or cheat; banned players can still play alone. [How bans work](https://owenjsturtz-stack.github.io/Baboon-Below/privacy.html#owner)
 
-![The owner's room behind the golden door: a throne between coloured windows, piles of gold, a red carpet and the ban hammer stuck in a stone](docs/pictures/owner-room.jpg)
+![The owner's room behind the golden door: purple walls, piles of gold, a red carpet and the big ban hammer in the hand](docs/pictures/owner-room.jpg)
 
 ## The camera
 
@@ -118,6 +124,7 @@ The PC version needs a headset. There is no keyboard and mouse mode in the downl
 | Swap weapons | Put your hand behind your shoulder and press GRIP |
 | Camera | Press the left stick in |
 | Pause, settings and map | MENU button |
+| See your health | Look at the green beads on your wrist. Each one is a part of your health |
 
 Your hands do all the moving, there is no jump button and no walking with the stick. `HOW.TO.PLAY.txt` on the release page explains everything else.
 

@@ -78,6 +78,8 @@ namespace BB
 
         readonly WeaponModel[] view = new WeaponModel[2];
         TMPro.TextMeshPro nameTag;
+        NamePlank namePlank;
+        string nameShown;
         Transform root;
         bool hasPose;
         public Transform shadow;
@@ -100,7 +102,9 @@ namespace BB
             player.shadow = Helpers.NewObject("shadow", player.root, MeshShapes.Disc, Blob).transform;
             if (!local)
             {
-                player.nameTag = GameMenus.Text(player.root, "", 1.1f, Color.white);
+                player.nameTag = GameMenus.Text(player.root, "", .95f, GameMenus.Cream);
+                player.nameTag.lineSpacing = -14;
+                player.namePlank = new NamePlank(player.nameTag);
                 player.body.Show(false);
             }
 
@@ -141,8 +145,7 @@ namespace BB
             this.furIndex = Mathf.Clamp(fur, 0, Cosmetics.Furs.Length - 1);
             this.hatIndex = Mathf.Clamp(hat, 0, Cosmetics.Hats.Length - 1);
             Dress();
-            if (nameTag)
-                nameTag.text = name;
+            nameShown = null;
         }
 
         /// <summary>Shows fur, hat and armor on the body.</summary>
@@ -283,11 +286,17 @@ namespace BB
                 var delta = nameTag.transform.position - PlayerMovement.Instance.head;
                 if (delta.sqrMagnitude > .01f)
                     nameTag.transform.rotation = Quaternion.LookRotation(delta);
-                nameTag.color = down ? new Color(1, .3f, .25f) : health < maxHp * .35f ? new Color(1, .7f, .3f) : Color.white;
-                nameTag.text = down ? name + "\n<size=70%>DOWN! Touch to help" : owner && crowned
+                nameTag.color = down ? new Color(1, .3f, .25f) : health < maxHp * .35f ? new Color(1, .7f, .3f) : GameMenus.Cream;
+                string line = down ? name + "\n<size=70%>DOWN! Touch to help" : owner && crowned
                     ? "<color=#FFCB3D>" + name + "</color>\n<size=72%><color=#FF7A4A>THE OWNER</color>" : staff >= 0
                     && badge ? name + "\n<size=72%><color=#9FD4FF>MODERATOR</color>" : name + "\n<size=60%><color=#FFD98A>Level " + level
                     + "  " + PlayerLevel.Title(level);
+                if (line != nameShown)
+                {
+                    nameShown = line;
+                    nameTag.text = line;
+                    namePlank.Fit();
+                }
             }
 
             if (local)

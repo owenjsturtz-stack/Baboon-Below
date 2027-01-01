@@ -146,6 +146,8 @@ namespace BB
             {
                 if (knownPlayers[i].uid == knownPlayer.uid)
                 {
+                    if (knownPlayer.net == "")
+                        knownPlayer.net = knownPlayers[i].net;
                     knownPlayers[i] = knownPlayer;
                     SaveSystem.Dirty();
                 }

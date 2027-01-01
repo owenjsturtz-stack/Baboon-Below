@@ -15,9 +15,9 @@ namespace BB
                     {
                         if (Once(.12f + i * .55f, deltaTime))
                         {
-                            Quake(aimPoint, 2.4f, new Color(1, .75f, .3f));
+                            Quake(aimPoint, 2.8f, new Color(1, .75f, .3f));
                             struck = false;
-                            Near01(aimPoint, 1.9f, 1.2f, 5);
+                            Near01(aimPoint, 2.2f, 1.2f, 5);
                         }
                     }
                 }
@@ -31,7 +31,7 @@ namespace BB
                 {
                     if (Once(.09f, deltaTime))
                     {
-                        var center = position + Forward * 1.5f + Vector3.up * .9f;
+                        var center = position + Forward * 1.9f + Vector3.up * 1.1f;
                         SoundPlayer.Play("clap", center, 1);
                         VisualEffects.Shock(center, 2.4f, new Color(1, .9f, .5f), .3f, .2f);
                         VisualEffects.Ball(center, 1.3f, new Color(1, .85f, .4f), .25f);
@@ -39,7 +39,7 @@ namespace BB
                         if (localPlayer != null && !localPlayer.down)
                         {
                             var vector = (localPlayer.head - position).Flat();
-                            if (vector.magnitude < 3.7f && Vector3.Angle(vector, Forward) < 52)
+                            if (vector.magnitude < 4.3f && Vector3.Angle(vector, Forward) < 52)
                                 localPlayer.Hurt(type.damage * dmgMul * 1.15f, position, 7, this);
                         }
                     }

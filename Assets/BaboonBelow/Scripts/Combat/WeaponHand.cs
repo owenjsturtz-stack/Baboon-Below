@@ -133,7 +133,7 @@ namespace BB
             }
 
             var tv = (end - lastB) / Mathf.Max(deltaTime, 1e-4f) - PlayerMovement.Instance.velocity * .5f;
-            float speed = Mathf.Max(hand.Speed, tv.magnitude * .8f);
+            float speed = SwingPower.Speed(hand.Speed, tv.magnitude);
             swingT = speed > weaponType.minSwingSpeed ? swingT + deltaTime : 0;
             if (speed > 3.4f && !swinging)
             {
@@ -146,12 +146,9 @@ namespace BB
                 swinging = false;
             }
 
-            if (Drawn && speed > 3 && active.kind != WeaponKind.Shield && active.kind != WeaponKind.Bow && Time.time - trailAt > .012f)
-            {
-                trailAt = Time.time;
-                VisualEffects.Emit(VisualEffects.T.Glow, end, Vector3.zero, .05f + .02f * weaponType.knock, .14f,
-                    Color.Lerp(weaponType.color, active.Tint, .4f) * .55f);
-            }
+            ribbon ??= new SwingRibbon();
+            ribbon.Follow(Vector3.Lerp(start, end, .30f), end, Drawn && speed > 2.8f && active.kind != WeaponKind.Shield && active.kind != WeaponKind.Bow,
+                Color.Lerp(new Color(1, .97f, .90f), active.Tint, .25f));
 
             if (Player.LocalPlayer.down)
             {
@@ -163,6 +160,8 @@ namespace BB
             var dots = Dots(active);
             if (speed > weaponType.minSwingSpeed && (!hand.touch || Drawn))
                 Sweep(active, dots, end, speed, tv);
+            else if (Drawn)
+                Tap(dots, speed);
             Slap(start, end, speed, weaponType.hitRadius);
             lastA = start;
             lastB = end;
@@ -184,7 +183,7 @@ namespace BB
             }
         }
 
-        float trailAt;
+        SwingRibbon ribbon;
         readonly Vector3[] hitPoints = new Vector3[10];
         readonly Vector3[] lastDot = new Vector3[10];
         int dots;

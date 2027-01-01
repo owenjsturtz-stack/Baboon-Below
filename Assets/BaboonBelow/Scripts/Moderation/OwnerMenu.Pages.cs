@@ -195,8 +195,25 @@ namespace BB
                 reason = 0;
                 OpenPage("ban");
             }, true);
+            bool helps = player.staff >= 0;
+            var helper = NewButton(0, 4, helps ? "UNMOD..." : "MAKE MODERATOR", helps ? GameMenus.Red : GameMenus.Blue, () =>
+            {
+                if (player.staff >= 0)
+                {
+                    pick = player.staff;
+                    OpenPage("unmod");
+                    return;
+                }
+
+                string problem = Moderators.Appoint(player);
+                if (problem == null)
+                    return;
+                SoundPlayer.PlayUi("deny");
+                GameMenus.Toast("NOT YET", problem, 3.5f, new Color(1, .75f, .5f));
+            }, true);
+            helper.isAllowed = () => player.knows && DungeonRun.phase == RunPhase.Camp;
             if (!ok)
-                NewText("One moment, this player's game is checking you...", 4.2f, GameMenus.Cream, .22f);
+                NewText("One moment, this player's game is checking you...", 4.95f, GameMenus.Cream, .20f);
             Back("players");
             Shut();
         }
@@ -266,7 +283,7 @@ namespace BB
             NewButton(0, 3, "+25 GOLDEN", GameMenus.Gold,
                 () => GameOwner.SendCommand(GameOwner.Command.Gift, MultiplayerManager.myId, 25));
             NewButton(1, 3, "RUNNING", GameMenus.Green, () => OpenPage("running"));
-            NewButton(0, 4, sure ? "REALLY? YOU NEED YOUR CODE TO COME BACK" : "LOG OUT ON THIS DEVICE", GameMenus.Red, () =>
+            NewButton(0, 4, sure ? "REALLY? ONLY YOUR PC CAN BRING THEM BACK" : "LOG OUT ON THIS DEVICE", GameMenus.Red, () =>
             {
                 if (!sure)
                 {

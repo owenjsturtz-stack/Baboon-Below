@@ -84,7 +84,7 @@ namespace BB
             head = root.TransformPoint(ControllerInput.headPos);
             velocity = Vector3.zero;
             safe = feet;
-            ForgetSpeed();
+            Settle();
             foreach (var hand in hands)
             {
                 hand.climb = false;
@@ -147,7 +147,7 @@ namespace BB
             FeelFloor(holding, hadHold, fallSpeed, upSpeed, deltaTime);
 
             RememberSafePlace(deltaTime, climbing);
-            StoreSpeed(after - before, deltaTime);
+            StoreSpeed(Settling ? Vector3.zero : after - before, deltaTime);
             if (holding)
                 velocity = SpeedOfPush();
             PlaceHands(handsSlide);

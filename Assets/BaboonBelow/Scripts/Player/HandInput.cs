@@ -10,5 +10,7 @@ namespace BB
         public float grip, trig;
         public bool buttonA, buttonB;
         public Vector2 stick;
+        /// <summary>False until the headset knows for the first time where this controller is.</summary>
+        public bool found;
     }
 }

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace BB
 {
-    /// <summary>A corridor between two rooms with a stone door in the middle.</summary>
+    /// <summary>A corridor between two rooms with a wooden door in the middle.</summary>
     public sealed class Corridor
     {
         public Room roomA, roomB;
@@ -15,9 +15,11 @@ namespace BB
         public readonly BoxCollider[] barCol = new BoxCollider[2];
         public readonly float[] barA = new float[2];
         public BoxCollider slabCol;
+        /// <summary>The two halves of the door, and to which side they swing (0 as long as the door is shut).</summary>
+        public readonly Transform[] leaves = new Transform[2];
+        public int swing;
         public TMPro.TextMeshPro sealText;
         public Vector3 middle;
-        public readonly GameObject[] sign = new GameObject[2];
         public readonly List<LightSource> lights = new List<LightSource>();
         public Room Other(Room room) => room == roomA ? roomB : roomA;
         /// <summary>What the corridor is made of, from room a to room b: straight pieces with a width of their own on each side. Kind: 0 straight, 1 niche, 2 wide hall, 3 bridge over a pit, 4 long.</summary>

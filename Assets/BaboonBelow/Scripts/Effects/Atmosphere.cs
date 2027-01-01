@@ -104,6 +104,12 @@ namespace BB
 
         static Vector4 WithW(Vector3 point, float width) => new Vector4(point.x, point.y, point.z, width);
         /// <summary>Lights a moving object from the two strongest nearby torches.</summary>
+        static Color Softer(Color light)
+        {
+            float gray = (light.r + light.g + light.b) / 3;
+            return Color.Lerp(light, new Color(gray, gray, gray, light.a), .30f);
+        }
+
         public static void Probe(Vector3 point, Material material)
         {
             Vector3 d0 = new Vector3(.3f, .8f, .4f);
@@ -156,6 +162,18 @@ namespace BB
                     d0 = new Vector3(.3f, .75f, .55f);
             }
 
+            var moon = World.Moonlight;
+            if (moon.g > 0)
+            {
+                rest += c1 * .5f + moon * .16f;
+                c1 = moon;
+                d1 = World.MoonDirection;
+            }
+
+            // full torchlight would turn brown wood orange
+            c0 = Softer(c0);
+            c1 = Softer(c1);
+            rest = Softer(rest);
             material.SetVector(ShaderIds.D0, d0.normalized);
             material.SetVector(ShaderIds.D1, d1.normalized);
             material.SetColor(ShaderIds.C0, c0 * bright);

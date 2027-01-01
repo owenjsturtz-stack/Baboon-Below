@@ -4,30 +4,66 @@ using UnityEngine;
 
 namespace BB
 {
-    /// <summary>The pause menu with settings and help.</summary>
+    /// <summary>Opens and closes the wooden board in front of you. The pages are in GameMenus.Settings.cs.</summary>
     public static partial class GameMenus
     {
         // ---------- panels
         public static Transform Open(string title, float width, float height, Action<float> tick = null, float dist = .62f)
         {
             Close();
+            foreach (var toast in toasts)
+                toast.waits = true;
             var movement = PlayerMovement.Instance;
             var eye = movement.camT.position;
             var forward = movement.Flat;
+            // the picture on a PC screen is narrower than the one in a headset
+            if (ControllerInput.mode == ControllerInput.Mode.Desktop)
+                dist *= 1.22f;
             panel = new GameObject("panel").transform;
             panel.SetParent(root, false);
             panel.position = eye + forward * dist + Vector3.down * .06f;
             panel.rotation = Quaternion.LookRotation(forward) * Quaternion.Euler(6, 0, 0);
-            Plank(panel, new Vector3(0, 0, .035f), width + .06f, height + .06f, .04f, Frame, false);
-            Plank(panel, new Vector3(0, 0, .018f), width, height, .02f, Panel, true);
+            WoodenBoard(panel, width, height);
             if (!string.IsNullOrEmpty(title))
-            {
-                var label = Text(panel, title, .62f, new Color(1, .86f, .42f), width * .96f);
-                label.transform.localPosition = new Vector3(0, height * .5f - .045f, -.002f);
-            }
+                PushButton.Carve(panel, title, new Vector2(width * .92f, .10f), .78f, Cream).transform.localPosition = new Vector3(0, height * .5f - .050f, -.004f);
 
             panelTick = tick;
             return panel;
+        }
+
+        /// <summary>Planks between two posts. The size is the free space inside of the frame.</summary>
+        static void WoodenBoard(Transform parent, float width, float height)
+        {
+            BoardControls.Thing(parent, "board_big", new Vector3(0, 0, .021f), new Vector3((width + .03f) / 1.77f, (height + .03f) / 1.20f, .5f), .82f).name = "slab";
+            // no light shines through the gaps between the planks
+            var back = Helpers.NewObject("slab", parent, MeshShapes.Cube, AssetLoader.Painted(new Color(.13f, .09f, .07f))).transform;
+            back.localPosition = new Vector3(0, 0, .040f);
+            back.localScale = new Vector3(width + .06f, height + .06f, .006f);
+        }
+
+        /// <summary>The small wooden tablet in the hand of the owner or of a moderator. The rim shows who it belongs to.</summary>
+        public static void Tablet(Transform parent, float width, float height, Color rim, bool handle)
+        {
+            if (handle)
+                Plank(parent, new Vector3(0, -height * .5f - .055f, .012f), .030f, .13f, .024f, rim, false);
+            Plank(parent, new Vector3(0, 0, .022f), width + .03f, height + .03f, .022f, rim, false);
+            Plank(parent, new Vector3(0, 0, .010f), width, height, .020f, Panel, true);
+        }
+
+        /// <summary>The wooden sign behind the buttons of a dungeon room. It stands on two legs, or hangs on something else.</summary>
+        public static void Sign(Transform buttons, float width, float height, float middle = 0, bool legs = true)
+        {
+            var sign = new GameObject("sign").transform;
+            sign.SetParent(buttons, false);
+            sign.localPosition = new Vector3(0, middle, .016f);
+            WoodenBoard(sign, width, height);
+            // you can walk around it, so it has planks on the back too
+            Plank(sign, new Vector3(0, 0, .054f), width + .07f, height + .07f, .022f, Frame, true);
+            float under = buttons.position.y + middle - height * .5f;
+            if (!legs || under < .05f)
+                return;
+            for (int side = -1; side <= 1; side += 2)
+                Plank(sign, new Vector3(side * width * .42f, -height * .5f - under * .5f, .06f), .06f, under, .06f, Frame, false);
         }
 
         public static void Close()
@@ -39,44 +75,7 @@ namespace BB
             Time.timeScale = GameManager.baseScale;
         }
 
-        static PushButton SettingRow(Transform parent, float y, string name, Func<string> val, Action<int> change, float x = 0,
-            float width = .46f)
-        {
-            Label(parent, name, .27f, new Vector2(x - width * .5f + .09f, y), Cream, .20f, TextAlignmentOptions.Left).rectTransform.pivot =
-                new Vector2(.5f, .5f);
-            new PushButton(parent, new Vector3(x + width * .5f - .185f, y, -.012f), .046f, .046f, "-", Grey, () =>
-            {
-                change(-1);
-                SaveSystem.Dirty();
-            }, .40f);
-            var label = Label(parent, val(), .25f, new Vector2(x + width * .5f - .105f, y), Color.white, .11f);
-            var button = new PushButton(parent, new Vector3(x + width * .5f - .026f, y, -.012f), .046f, .046f, "+", Grey, () =>
-            {
-                change(1);
-                SaveSystem.Dirty();
-            }, .40f);
-            rows.Add((label, val));
-            return button;
-        }
-
-        static void Rows(float deltaTime)
-        {
-            foreach (var row in rows)
-            {
-                if (row.t)
-                {
-                    var line = row.v();
-                    if (row.t.text != line)
-                        row.t.text = line;
-                }
-            }
-        }
-
-        static string Percent(float value) => Mathf.RoundToInt(value * 100) + "%";
-        static string OnOff(bool b) => b ? "On" : "Off";
-        static float Step(float value, int direction, float s, float a, float b) =>
-            Mathf.Clamp(Mathf.Round((value + direction * s) / s) * s, a, b);
-        /// <summary>The pause menu: map, boons, settings, leaving.</summary>
+        /// <summary>The menu button: opens the board with the settings, or closes what is open.</summary>
         public static void Pause()
         {
             if (panel)
@@ -85,160 +84,8 @@ namespace BB
                 return;
             }
 
-            rows.Clear();
-            bool run = DungeonRun.phase == RunPhase.Dungeon || DungeonRun.phase == RunPhase.End;
-            var parent = Open(run ? "FLOOR " + (DungeonRun.floor + 1) + "  -  " + World.biome.name : "BABOON BELOW", 1.02f, .74f, Rows,
-                .60f);
-            if (!MultiplayerManager.Online)
-                Time.timeScale = 0;
-            var settings = SaveSystem.Data;
             SoundPlayer.PlayUi("click");
-            float x = .245f;
-            float y = .262f;
-            float dy = .049f;
-            Label(parent, "SETTINGS", .34f, new Vector2(x, y), new Color(.7f, .9f, 1));
-            y -= .055f;
-            SettingRow(parent, y, "Music", () => Percent(settings.music),
-                direction => settings.music = Step(settings.music, direction, .1f, 0, 1), x);
-            y -= dy;
-            SettingRow(parent, y, "Sounds", () => Percent(settings.sfx),
-                direction => settings.sfx = Step(settings.sfx, direction, .1f, 0, 1), x);
-            y -= dy;
-            PushButton turning = null;
-            turning = new PushButton(parent, new Vector3(x, y, -.012f), .46f, .043f, "Joystick Turning: " + JoystickTurningSetting.Text,
-                JoystickTurningSetting.On ? Green : Grey, () =>
-            {
-                JoystickTurningSetting.On = !JoystickTurningSetting.On;
-                turning.label.text = "Joystick Turning: " + JoystickTurningSetting.Text;
-                turning.Color_(JoystickTurningSetting.On ? Green : Grey);
-                SaveSystem.Dirty();
-            }, .27f);
-            y -= dy;
-            SettingRow(parent, y, "Turning style", () => JoystickTurningSetting.On ? JoystickTurningSetting.Style : "-",
-                direction =>
-            {
-                if (JoystickTurningSetting.On)
-                    JoystickTurningSetting.NextStyle(direction);
-            }, x);
-            y -= dy;
-            SettingRow(parent, y, "Turn with", () => settings.leftHanded ? "Left stick" : "Right stick",
-                direction => settings.leftHanded = !settings.leftHanded, x);
-            y -= dy;
-            SettingRow(parent, y, "Comfort blinkers", () => Percent(settings.vignette),
-                direction => settings.vignette = Step(settings.vignette, direction, .25f, 0, 1), x);
-            y -= dy;
-            SettingRow(parent, y, "Weapon angle", () => Mathf.RoundToInt(settings.weaponPitch) + "",
-                direction => settings.weaponPitch = Step(settings.weaponPitch, direction, 5, 0, 80), x);
-            y -= dy;
-            SettingRow(parent, y, "Health display", () => settings.hud ? "In view" : "On wrist", direction => settings.hud = !settings.hud,
-                x);
-            y -= dy;
-            SettingRow(parent, y, "Vibration", () => OnOff(settings.haptics), direction => settings.haptics = !settings.haptics, x);
-            y -= dy;
-            SettingRow(parent, y, "Weapon grip", () => settings.toggle ? "Tap" : "Hold", direction => settings.toggle = !settings.toggle,
-                x);
-            PushButton back = new PushButton(parent, new Vector3(-.36f, -.305f, -.012f), .24f, .075f, "KEEP PLAYING", Green, Close, .32f);
-            if (run)
-            {
-                bool sure = false;
-                PushButton button = null;
-                button = new PushButton(parent, new Vector3(-.125f, -.305f, -.012f), .20f, .075f,
-                    MultiplayerManager.role == MultiplayerManager.Role.Client ? "LEAVE GAME" : "GIVE UP RUN", Red, () =>
-                {
-                    if (!sure)
-                    {
-                        sure = true;
-                        button.label.text = "REALLY?";
-                        return;
-                    }
-
-                    Close();
-                    if (MultiplayerManager.role == MultiplayerManager.Role.Client)
-                        OnlineLobby.Alone("You left the game");
-                    else
-                        MultiplayerManager.SendToAll(MultiplayerManager.Begin(GameEvent.RunEnd).Byte(0).Byte(1));
-                }, .30f);
-            }
-            else if (MultiplayerManager.Online)
-            {
-                new PushButton(parent, new Vector3(-.125f, -.305f, -.012f), .20f, .075f, MultiplayerManager.IsHost ? "CLOSE GAME"
-                    : "LEAVE GAME", Red, () =>
-                {
-                    Close();
-                    OnlineLobby.Alone(MultiplayerManager.IsHost ? "You closed your game" : "You left the game");
-                }, .28f);
-            }
-            else if (Application.platform != RuntimePlatform.Android || ControllerInput.mode == ControllerInput.Mode.XR)
-            {
-                new PushButton(parent, new Vector3(-.125f, -.305f, -.012f), .20f, .075f, "QUIT GAME", Red, Quit, .30f);
-            }
-
-            if (DungeonRun.phase == RunPhase.Dungeon && !MultiplayerManager.Online && DungeonRun.floor > 0)
-                new PushButton(parent, new Vector3(-.10f, -.215f, -.012f), .22f, .075f, "CONTINUE LATER\n<size=70%>Go home, keep the run",
-                    Blue, () =>
-                {
-                    Close();
-                    DungeonRun.ToCamp();
-                }, .25f);
-            {
-                int width = FriendsManager.Waiting;
-                new PushButton(parent, new Vector3(-.36f, -.215f, -.012f), .24f, .075f, width > 0 ? "FRIENDS (" + width + ")"
-                    : "PLAY TOGETHER", width > 0 ? Gold : Blue, FriendsPanel, .32f);
-            }
-
-            CodeSign(parent, .74f);
-            if (ControllerInput.mode == ControllerInput.Mode.Desktop)
-                new PushButton(parent, new Vector3(.245f, -.318f, -.012f), .40f, .062f, "SWITCH TO VR", Purple,
-                    () => GameManager.ToVr(true), .28f);
-            new PushButton(parent, new Vector3(0, -.445f, -.012f), .36f, .062f, CameraTablet.Out ? "PUT THE CAMERA AWAY"
-                : "TAKE OUT THE CAMERA", Purple, () =>
-            {
-                Close();
-                CameraTablet.Toggle();
-            }, .28f);
-            // left side: what you are carrying
-            var output = new System.Text.StringBuilder();
-            if (run)
-            {
-                output.Append("<color=#FFD36B>Left hand:</color> ").Append(RunInventory.weapons[0].Name)
-                    .Append("\n<color=#FFD36B>Right hand:</color> ").Append(RunInventory.weapons[1].Name)
-                    .Append(RunInventory.back.kind == WeaponKind.Fist ? "" : "\n<color=#FFD36B>On your back:</color> "
-                    + RunInventory.back.Name).Append("\n");
-                int count = 0;
-                foreach (int i in RunInventory.order)
-                {
-                    if (RunInventory.boon[i] <= 0)
-                        continue;
-                    if (count++ >= 13)
-                    {
-                        output.Append("\n...");
-                        break;
-                    }
-
-                    output.Append("\n<color=#").Append(ColorUtility.ToHtmlStringRGB(BoonType.FamCol[(int)BoonType.All[i].family]))
-                        .Append(">").Append(BoonType.All[i].name).Append(RunInventory.boon[i] > 1 ? " " + Roman(RunInventory.boon[i])
-                        : "").Append("</color>");
-                }
-
-                if (count == 0)
-                    output.Append("\nNo boons yet. Clear rooms to find some!");
-            }
-            else
-            {
-                output.Append(Help);
-            }
-
-            var tx = Label(parent, output.ToString(), run ? .235f : .225f, new Vector2(run ? -.375f : -.245f, .285f), Cream,
-                run ? .24f : .47f, TextAlignmentOptions.TopLeft);
-            tx.rectTransform.pivot = new Vector2(.5f, 1);
-            tx.lineSpacing = -8;
-            if (run && World.rooms.Count > 0)
-            {
-                var group = new GameObject("map").transform;
-                group.SetParent(parent, false);
-                group.localPosition = new Vector3(-.12f, .06f, -.004f);
-                HUD.MapInto(group, .030f, 5, false);
-            }
+            Settings();
         }
 
         /// <summary>A small sign on top of the menu with the code of this game.</summary>
@@ -292,7 +139,8 @@ namespace BB
 
         public static string Help => ControllerInput.mode == ControllerInput.Mode.Desktop ? HelpPc : HelpVr;
 
-        static void Quit()
+        /// <summary>Saves and ends the game.</summary>
+        public static void Quit()
         {
             SaveSystem.Write();
             Application.Quit();

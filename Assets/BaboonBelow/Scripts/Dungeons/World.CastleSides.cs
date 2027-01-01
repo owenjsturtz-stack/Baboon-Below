@@ -147,25 +147,8 @@ namespace BB
                 solid(point + new Vector3(0, 3.95f, 0), new Vector3(.8f, .9f, 2.6f), 0, "portal");
             }
 
-            // the lounge: a warm fire, a table and benches
-            var center = new Vector3(-9.2f, 0, bayCenterZ[0]);
-            hallMesh.Add("table", center, Quaternion.identity, 1);
-            foreach (int s in new[] { -1, 1 })
-            {
-                hallMesh.Add("bench", center + new Vector3(0, 0, s * .95f), Quaternion.identity, 1);
-                solid(center + new Vector3(0, .17f, s * .95f), new Vector3(1.9f, .36f, .36f), 0, "bench");
-            }
-
-            solid(center + Vector3.up * .33f, new Vector3(2.1f, .66f, .92f), 0, "table");
-            foreach (var(x, z, message, s)in new[]
-            {
-                (-.55f, .12f, "i_banana", 1.2f),
-                (.45f, -.15f, "i_banana", 1.1f),
-                (.75f, .20f, "i_heart", .8f)
-            })
-                mi.Add(message, center + new Vector3(x, .66f, z), Quaternion.Euler(0, x * 200, 0), s, 1);
-            mg.Add("r_cup", center + new Vector3(.20f, .655f, .24f), Quaternion.identity, .7f, 1);
-            mg.Add("r_cup", center + new Vector3(-.20f, .655f, -.25f), Quaternion.Euler(0, 40, 0), .7f, 1);
+            // the corner for friends: a warm fire and a round table
+            FriendsCorner(lights, solid);
             hallMesh.Add("window", new Vector3(-HallWallX + .02f, 2.75f, bayCenterZ[0]), Quaternion.Euler(0, 90, 0), .92f, 1);
             hallMesh.Add("bookcase", new Vector3(-11.75f, 0, -6.45f), Quaternion.Euler(0, 90, 0), 1);
             hallMesh.Add("bookcase", new Vector3(-11.75f, 0, -2.85f), Quaternion.Euler(0, 90, 0), 1);
@@ -233,7 +216,7 @@ namespace BB
             solid(new Vector3(9.7f, .3f, 3.2f), new Vector3(.6f, .6f, .6f), 0, "anvil");
             propMesh.Add("barrel", new Vector3(11.2f, 0, 1.35f), Quaternion.identity, 1.1f);
             propMesh.Add("crate", new Vector3(8.6f, 0, 7.75f), Quaternion.Euler(0, 20, 0), 1);
-            propMesh.Add("goldpile", new Vector3(9.4f, 0, 7.7f), Quaternion.identity, 1.0f);
+            campMesh.Add("coins_heap", new Vector3(9.4f, 0, 7.7f), Quaternion.identity, 1.0f);
             solid(new Vector3(8.6f, .38f, 7.75f), new Vector3(.75f, .76f, .75f), 20, "crate");
             // upgrades: books, potions and a great crystal
             foreach (float z in new[] { -.95f, .35f })
@@ -283,7 +266,7 @@ namespace BB
             solid(new Vector3(0, .45f, -6.6f), new Vector3(.45f, .7f, .45f), 0, "stand");
             foreach (int s in new[] { -1, 1 })
             {
-                propMesh.Add("goldpile", new Vector3(s * 1.45f, 0, -8.5f), Quaternion.Euler(0, s * 50, 0), 1.25f);
+                campMesh.Add("coins_heap", new Vector3(s * 1.45f, 0, -8.5f), Quaternion.Euler(0, s * 50, 0), 1.25f);
                 hallMesh.Add("longbanner", new Vector3(s * 1.75f, 2.6f, HallBackZ + .10f), Quaternion.identity, new Vector3(.9f, 1.05f, 1),
                     1);
             }
@@ -294,6 +277,7 @@ namespace BB
                 solid(new Vector3(x, .33f, -9.0f), new Vector3(2.1f, .66f, .85f), 0, "table");
             }
 
+            MonsterWall(lights);
             hallMesh.Add("target", new Vector3(11.2f, 0, -7.7f), Quaternion.Euler(0, 285, 0), 1);
             hallMesh.Add("lantern", new Vector3(8.7f, 6.4f, -6.5f), Quaternion.identity, 1.8f, 1);
             hallMesh.Add("lantern", new Vector3(-8.7f, 6.4f, -7.4f), Quaternion.identity, 1.8f, 1);

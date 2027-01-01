@@ -201,6 +201,8 @@ namespace BB
             AddMeshObject(target, name + " stone", wallMesh, wallM, lights, noOcc, Vector3.zero);
             AddMeshObject(target, name + " hall", hallMesh, hallM, lights, noOcc, Vector3.zero);
             AddMeshObject(target, name + " props", propMesh, propM, lights, noOcc, Vector3.zero);
+            AddMeshObject(target, name + " ruins", ruinMesh, ruinM, lights, noOcc, Vector3.zero);
+            AddMeshObject(target, name + " camp", campMesh, campM, lights, noOcc, Vector3.zero);
             AddMeshObject(target, name + " wood", mk, plankM, lights, noOcc, Vector3.zero);
             AddMeshObject(target, name + " items", mi, itemM, lights, noOcc, Vector3.zero);
             AddMeshObject(target, name + " gear", mg, gearM, lights, noOcc, Vector3.zero);

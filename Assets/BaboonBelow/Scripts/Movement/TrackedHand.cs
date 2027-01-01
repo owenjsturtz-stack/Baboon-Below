@@ -22,7 +22,11 @@ namespace BB
         public float downSpeed;
         public Collider hitCol;
         Vector3 lastLocal;
-        bool hasLast;
+        bool hasLast, wasFound;
+        /// <summary>Metres. No real arm gets further from one picture to the next.</summary>
+        const float LongestStep = .45f;
+        /// <summary>True in the frame in which the headset puts this hand to a completely different place.</summary>
+        public bool Jumped { get; private set; }
         readonly Vector3[] velocityHistory = new Vector3[4];
         int historyCount;
         public TrackedHand(int i)
@@ -58,7 +62,10 @@ namespace BB
             gripV = handInput.grip;
             trigV = handInput.trig;
             var vector = hasLast && deltaTime > 1e-5f ? (handInput.position - lastLocal) / deltaTime : Vector3.zero;
-            if (vector.sqrMagnitude > 900)
+            bool tooFast = vector.sqrMagnitude > 900;
+            Jumped = hasLast && (handInput.position - lastLocal).sqrMagnitude > LongestStep * LongestStep || handInput.found && !wasFound;
+            wasFound = handInput.found;
+            if (Jumped || tooFast)
                 vector = Vector3.zero;
             lastLocal = handInput.position;
             hasLast = true;

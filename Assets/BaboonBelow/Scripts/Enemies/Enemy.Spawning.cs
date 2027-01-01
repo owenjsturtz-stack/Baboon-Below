@@ -112,6 +112,7 @@ namespace BB
             EnemyState first = EnemyState.Spawn)
         {
             int id = nextId++;
+            scale *= EnemyType.BossSize(kind);
             if (eliteKind == EliteKind.Giant)
             {
                 hpMul *= 1.9f;

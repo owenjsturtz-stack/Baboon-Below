@@ -65,9 +65,10 @@ namespace BB
             // the sign over the gate
             var s = new GameObject("code sign").transform;
             s.SetParent(root, false);
-            s.localPosition = new Vector3(0, 4.34f, 12.30f);
-            GameMenus.Slab(s, new Vector3(0, 0, .06f), 3.5f, .74f, new Color(.30f, .19f, .12f), .08f);
-            GameMenus.Slab(s, new Vector3(0, 0, .03f), 3.34f, .58f, new Color(.13f, .10f, .10f), .06f);
+            s.localPosition = new Vector3(0, 4.52f, 12.30f);
+            // two planks, one above the other
+            foreach (float y in new[] { -.195f, .185f })
+                BoardControls.Thing(s, "menu_plank", new Vector3(y * .12f, y, .07f), new Vector3(3.5f / 1.62f, .375f / .255f, 1.5f), .78f);
             gateT = GameMenus.Text(s, "", 3.6f, new Color(1, .86f, .40f));
             gateT.transform.localPosition = new Vector3(0, .045f, -.02f);
             gateN = GameMenus.Text(s, "", 1.15f, new Color(.75f, 1, .7f));

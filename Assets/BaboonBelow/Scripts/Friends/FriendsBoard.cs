@@ -142,6 +142,7 @@ namespace BB
         /// <summary>Somebody stands in front of the board.</summary>
         public static void Near()
         {
+            FriendsManager.BoardInUse();
             if (tab == 0 && view == null)
                 CodeMachineScreen.Near();
         }
@@ -149,8 +150,8 @@ namespace BB
         static void Name(Transform board, KnownPlayer friend, float x, float y, string sub, bool here)
         {
             var label = GameMenus.Label(board,
-                (here ? "<color=#8BE36B>" : "<color=#C9B99A>") + friend.name + "</color>  <size=75%><color=#FFD98A>level " + friend.level
-                + "</color></size>\n<size=68%><color=#B8AE9E>" + sub + "</color></size>", .32f, new Vector2(x, y), Color.white, 0,
+                (here ? "<color=#8BE36B>" : "<color=#E4D6B6>") + friend.name + "</color>  <size=75%><color=#FFD98A>level " + friend.level
+                + "</color></size>\n<size=68%><color=#DCCFB6>" + sub + "</color></size>", .32f, new Vector2(x, y), Color.white, 0,
                 TextAlignmentOptions.Left);
             label.rectTransform.pivot = new Vector2(0, .5f);
             label.lineSpacing = -12;
@@ -173,7 +174,7 @@ namespace BB
             var knownPlayers = new List<KnownPlayer>(SaveSystem.Data.friends.list);
             knownPlayers.Sort((person, knownPlayer) =>
             {
-                int compareTo = (FriendsManager.Online(knownPlayer.uid) != null).CompareTo(FriendsManager.Online(person.uid) != null);
+                int compareTo = FriendsManager.IsOnline(knownPlayer.uid).CompareTo(FriendsManager.IsOnline(person.uid));
                 return compareTo != 0 ? compareTo : string.Compare(person.name, knownPlayer.name, StringComparison.OrdinalIgnoreCase);
             });
             float top = FriendsManager.Invited ? .09f : .165f;
@@ -181,7 +182,7 @@ namespace BB
             if (knownPlayers.Count == 0)
             {
                 GameMenus.Label(board,
-                    "No friends yet.\nPlay together, then press FIND and add them.\nPlayers on your Wi-Fi show up there too.", .32f,
+                    "No friends yet.\nPlay together, then press FIND and add them.\nAfter that you find each other anywhere in the world.", .32f,
                     new Vector2(0, -.03f), GameMenus.Cream, 1.1f);
                 return;
             }
@@ -191,13 +192,10 @@ namespace BB
             {
                 var friend = knownPlayers[page * per + i];
                 float y = top - i * .098f;
-                var seen = FriendsManager.Online(friend.uid);
-                Name(board, friend, -.60f, y, FriendsManager.Status(friend), FriendsManager.Around(friend.uid));
-                if (seen != null && seen.host && MultiplayerManager.role == MultiplayerManager.Role.Solo)
-                    BigButton(board, .24f, y, .22f, .078f, "JOIN", GameMenus.Blue, () => OnlineLobby.Visit(seen.address.Address.ToString()),
-                        .30f);
-                else if (seen != null && MultiplayerManager.role != MultiplayerManager.Role.Client)
-                    BigButton(board, .24f, y, .22f, .078f, "INVITE", GameMenus.Green, () => FriendsManager.Invite(friend), .30f);
+                Name(board, friend, -.60f, y, FriendsManager.Status(friend), FriendsManager.IsOnline(friend.uid));
+                string word = MeetWord(friend);
+                if (word == "JOIN" || word == "INVITE")
+                    BigButton(board, .24f, y, .22f, .078f, word, word == "JOIN" ? GameMenus.Green : GameMenus.Blue, () => Meet(friend), .30f);
                 BigButton(board, .49f, y, .22f, .078f, "PROFILE", GameMenus.Wood, () => View(friend), .27f);
             }
 
@@ -228,7 +226,7 @@ namespace BB
             {
                 var bigButton = BigButton(board, -.21f, -.20f, .36f, .09f, "INVITE", GameMenus.Green, () => FriendsManager.Invite(friend),
                     .32f);
-                bigButton.isAllowed = () => FriendsManager.Online(friend.uid) != null
+                bigButton.isAllowed = () => (FriendsManager.Online(friend.uid) != null || FriendsManager.Far(friend.uid) != null)
                     && MultiplayerManager.role != MultiplayerManager.Role.Client;
                 BigButton(board, .21f, -.20f, .36f, .09f, sure ? "REALLY REMOVE?" : "REMOVE FRIEND", GameMenus.Red, () =>
                 {
@@ -280,7 +278,7 @@ namespace BB
             GameMenus.Label(board, "REPORT " + friend.name.ToUpper(), .66f, new Vector2(0, .165f), new Color(1, .75f, .5f));
             var label = GameMenus.Label(board,
                 "<color=#FFD98A>1.</color>  Press BLOCK. " + friend.name
-                + " can't join your games, invite you or send you requests any more.\n<color=#FFD98A>2.</color>  Press the Meta button on your right controller and choose <color=#FFD98A>Report Abuse</color>. Write down the name " + friend.name + " and what happened.\n<size=80%><color=#B8AE9E>You see Report Abuse if you got the game from Meta's store.</color></size>", .33f, new Vector2(0, .105f), GameMenus.Cream, 1.08f, TextAlignmentOptions.TopLeft);
+                + " can't join your games, invite you or send you requests any more.\n<color=#FFD98A>2.</color>  Press the Meta button on your right controller and choose <color=#FFD98A>Report Abuse</color>. Write down the name " + friend.name + " and what happened.\n<size=80%><color=#DCCFB6>You see Report Abuse if you got the game from Meta's store.</color></size>", .33f, new Vector2(0, .105f), GameMenus.Cream, 1.08f, TextAlignmentOptions.TopLeft);
             label.rectTransform.pivot = new Vector2(.5f, 1);
             label.lineSpacing = 8;
             BigButton(board, -.21f, -.33f, .36f, .08f, "BACK", GameMenus.Wood, () =>

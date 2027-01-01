@@ -89,103 +89,23 @@ namespace BB
         /// <summary>The ceiling: low at the walls, higher in the middle, and only over open floor.</summary>
         static void Roof(Room room)
         {
-            if (room.wallDistance == null)
-                Vault(room);
-            var at = new int[room.width + 1, room.height + 1];
-            int V(int x, int z)
-            {
-                if (at[x, z] > 0)
-                    return at[x, z] - 1;
-                var point = room.center + new Vector3(x * 2 - room.HalfWidth, 0, room.HalfHeight - z * 2);
-                point.y = room.ceilingHeight + Rise(room, x, z)
-                    + (room.wallDistance[x, z] > 0 ? (Noise(point.x * 2, point.z * 2) - .5f) * .25f : 0);
-                int vertex = wallMesh.AddVertex(point, Vector3.down, Vector3.right, new Vector2(point.x, point.z) / 2.8f,
-                    Mathf.Clamp01((Noise(point.x, point.z) - .40f) * 1.9f) * .4f, .75f);
-                at[x, z] = vertex + 1;
-                return vertex;
-            }
-
-            for (int x = 0; x < room.width; x++)
-            {
-                for (int z = 0; z < room.height; z++)
-                {
-                    if (room.map[x, z] != 'W')
-                        wallMesh.Quad(V(x, z + 1), V(x + 1, z + 1), V(x + 1, z), V(x, z));
-                }
-            }
+            if (OpenToSky(room))
+                NightRing(room);
+            else if (biome.cut.isRock)
+                RockLayer(room, false);
+            else
+                StoneRoof(room);
         }
 
         // ---------- walls
-        static readonly List<Vector2> rows = new List<Vector2>();
-        /// <summary>The outline of a wall from the floor to the roof: a stone foot, a flat middle and a ledge on top.</summary>
-        static void Outline(float y0, float y1, bool trim)
-        {
-            rows.Clear();
-            if (!trim || y0 != 0 || y1 < 3.3f)
-            {
-                int k = Mathf.Max(1, Mathf.RoundToInt((y1 - y0) / 1.1f));
-                for (int i = 0; i <= k; i++)
-                    rows.Add(new Vector2(Mathf.Lerp(y0, y1, i / (float)k), 0));
-                return;
-            }
-
-            rows.Add(new Vector2(0, .15f));
-            rows.Add(new Vector2(.40f, .14f));
-            rows.Add(new Vector2(.52f, 0));
-            float b = y1 - .98f;
-            int count = Mathf.Max(1, Mathf.RoundToInt((b - .52f) / 1.05f));
-            for (int i = 1; i < count; i++)
-                rows.Add(new Vector2(Mathf.Lerp(.52f, b, i / (float)count), 0));
-            rows.Add(new Vector2(b, .015f));
-            rows.Add(new Vector2(y1 - .78f, .15f));
-            rows.Add(new Vector2(y1, .2f));
-        }
-
-        /// <summary>A strip of wall with a stone foot and a ledge on top. At both ends, -1 fits into a corner of the room, 1 goes around a corner that sticks out, and 0 just stops.</summary>
-        static void Wall(LitMeshBuilder mesh, Vector3 start, Vector3 end, Vector3 inn, float y0, float y1, float laym, bool trim = true,
+        /// <summary>A piece of wall. At both ends, -1 fits into a corner of the room, 1 goes around a corner that sticks out, and 0 ends at a door.</summary>
+        static void Wall(LitMeshBuilder mesh, Vector3 start, Vector3 end, Vector3 inn, float y0, float y1, float moss, bool trim = true,
             float e0 = 0, float e1 = 0)
         {
-            var direction = (end - start).normalized;
-            float length = (end - start).magnitude;
-            float hi = y1 > 3.3f ? y1 - 1.4f : 3;
-            int count = Mathf.Max(1, Mathf.RoundToInt(length));
-            Outline(y0, y1, trim);
-            int s = mesh.vertices.Count;
-            int R = rows.Count;
-            var tan = -direction;
-            for (int j = 0; j < R; j++)
-            {
-                for (int i = 0; i <= count; i++)
-                {
-                    var point = start + direction * (length * i / count + (i == 0 ? -e0 : i == count ? e1 : 0) * rows[j].y)
-                        + inn * rows[j].y;
-                    point.y = rows[j].x;
-                    int j0 = Mathf.Max(0, j - 1);
-                    int j1 = Mathf.Min(R - 1, j + 1);
-                    var nn = (inn * (rows[j1].x - rows[j0].x) - Vector3.up * (rows[j1].y - rows[j0].y)).normalized;
-                    var other = point + (i > 0 && i < count && j > 0 && j < R - 1 ? Wobble(point) : Vector3.zero);
-                    float wx = Mathf.Abs(direction.x) > .5f ? point.x : point.z;
-                    float amount = Mathf.Clamp01((Noise(point.x + point.y * .7f, point.z) - .42f) * 1.7f * laym
-                        + (1 - Mathf.Clamp01(point.y / .8f)) * .35f * laym);
-                    mesh.AddVertex(other, nn, tan,
-                        new Vector2(-wx * Mathf.Sign(Vector3.Dot(tan, Mathf.Abs(direction.x) > .5f ? Vector3.right : Vector3.forward))
-                        / -2.6f, point.y / 2.6f), amount,
-                        Mathf.Lerp(.52f, 1, Mathf.Clamp01(point.y / 1.0f)) * Mathf.Lerp(1, .62f, Mathf.Clamp01((point.y - hi) / 1.4f)));
-                }
-            }
-
-            for (int j = 0; j < R - 1; j++)
-            {
-                for (int i = 0; i < count; i++)
-                {
-                    int k = s + j * (count + 1) + i;
-                    bool f = Vector3.Dot(Vector3.Cross(Vector3.up, direction), inn) > 0;
-                    if (f)
-                        mesh.Quad(k, k + count + 1, k + count + 2, k + 1);
-                    else
-                        mesh.Quad(k, k + 1, k + count + 2, k + count + 1);
-                }
-            }
+            if (biome.cut.isRock)
+                RockWall(mesh, start, end, inn, y0, y1, moss, e0, e1);
+            else
+                StoneWall(mesh, start, end, inn, y0, y1, moss, trim, e0, e1);
         }
 
         /// <summary>One straight wall of a room: side d of the tiles a to b in a row or column. A door leaves a gap.</summary>
@@ -202,6 +122,8 @@ namespace BB
             float e0 = St(a - 1) ? -1 : 1;
             float e1 = St(b + 1) ? -1 : 1;
             float up = room.ceilingHeight + room.vault + .5f;
+            if (OpenToSky(room))
+                Battlements(startPoint, p1, -offset, room.ceilingHeight);
             bool rim = line == (direction == 1 ? room.width - 1 : direction == 2 ? room.height - 1 : 0);
             if (!rim || room.link[direction] < 0 || a > count / 2 || b < count / 2)
             {
@@ -301,10 +223,10 @@ namespace BB
                     }
                     else
                     {
-                        Solid(room, best == 4 ? "column" : "pillar", point + i * .28f,
-                            Quaternion.Euler(0, best == 4 ? 0 : random.IntBelow(4) * 90, 0),
-                            best == 4 ? new Vector3(.86f, .90f * room.ceilingHeight / 4.4f, .86f)
-                            : new Vector3(1.05f, 1.12f * room.ceilingHeight / 4.4f, 1.05f));
+                        if (best == 4)
+                            Solid(room, "column", point + i * .28f, Quaternion.identity, new Vector3(.86f, .90f * room.ceilingHeight / 4.4f, .86f));
+                        else
+                            Pillar(point + i * .22f, .33f, room.ceilingHeight + .1f);
                     }
                 }
             }
@@ -355,7 +277,37 @@ namespace BB
                 GameConstants.World, "lid"));
         }
 
+        /// <summary>A pillar that carries the roof, the way this world builds them.</summary>
+        static void Pillar(Vector3 foot, float radius, float height)
+        {
+            if (biome.cut.isRock)
+                RockPillar(wallMesh, foot, radius, height);
+            else
+                DrumPillar(wallMesh, foot, radius, height);
+        }
+
         // ---------- corridors
+        /// <summary>A flat piece of floor or roof. Its rows run along the corridor.</summary>
+        static void HallSlab(LitMeshBuilder mesh, Vector3 corner, float width, float depth, bool alongX, bool floor, System.Func<Vector3, float> shade)
+        {
+            if (biome.cut.isRock)
+                RockSlab(mesh, corner, width, depth, floor, shade);
+            else
+                Slabs(mesh, (along, across) => corner + (alongX ? new Vector3(along, 0, across) : new Vector3(across, 0, along)), 0,
+                    alongX ? width : depth, 0, alongX ? depth : width, PlaceNumber(corner) + (floor ? 1 : 2), floor, shade);
+        }
+
+        /// <summary>The corner between the side wall of a part and the next part: 1 sticks out into the hallway, -1 goes back into a corner, and 0 is a door or a wall that simply goes on.</summary>
+        static float CornerAt(Corridor corridor, int part, int step, bool left)
+        {
+            int other = part + step;
+            if (other < 0 || other >= corridor.parts.Count)
+                return 0;
+            float mine = left ? corridor.parts[part].leftWidth : corridor.parts[part].rightWidth;
+            float next = left ? corridor.parts[other].leftWidth : corridor.parts[other].rightWidth;
+            return Mathf.Abs(next - mine) < .01f ? 0 : next > mine ? 1 : -1;
+        }
+
         /// <summary>Floor, walls and roof of a corridor, piece by piece. Pits have a bridge in the middle.</summary>
         static void HallShell(Corridor corridor, Vector3 startPoint, Vector3 offset, Vector3 side)
         {
@@ -379,8 +331,6 @@ namespace BB
                 Vector3 Size(float a, float y, float width) => ew ? new Vector3(a, y, width) : new Vector3(width, y, a);
                 float wx = ew ? n : corridorPart.leftWidth + corridorPart.rightWidth;
                 float wz = ew ? corridorPart.leftWidth + corridorPart.rightWidth : n;
-                int nx = Mathf.Max(2, Mathf.RoundToInt(wx));
-                int nz = Mathf.Max(2, Mathf.RoundToInt(wz));
                 float Dark_(Vector3 vector)
                 {
                     float width = Vector3.Dot(vector - m, side);
@@ -389,9 +339,9 @@ namespace BB
                 }
 
                 Wall(wallMesh, At(corridorPart.start, -corridorPart.leftWidth), At(corridorPart.end, -corridorPart.leftWidth), side, 0,
-                    lintel, 1, false);
+                    lintel, 1, false, CornerAt(corridor, i, -1, true), CornerAt(corridor, i, 1, true));
                 Wall(wallMesh, At(corridorPart.start, corridorPart.rightWidth), At(corridorPart.end, corridorPart.rightWidth), -side, 0,
-                    lintel, 1, false);
+                    lintel, 1, false, CornerAt(corridor, i, -1, false), CornerAt(corridor, i, 1, false));
                 for (int k = -1; k <= 1; k += 2)
                 {
                     float width = k < 0 ? corridorPart.leftWidth : corridorPart.rightWidth;
@@ -403,14 +353,13 @@ namespace BB
                     float v = k < 0 ? next.leftWidth : next.rightWidth;
                     if (Mathf.Abs(v - width) > .01f)
                         Wall(wallMesh, At(corridorPart.end, k * width), At(corridorPart.end, k * v), v > width ? offset : -offset, 0,
-                            lintel, 1, false);
+                            lintel, 1, false, v > width ? 1 : -1, v > width ? -1 : 1);
                 }
 
-                Slab(wallMesh, u + new Vector3(-wx * .5f, lintel, -wz * .5f), wx, wz, nx, nz, false, Dark_, .5f);
+                HallSlab(wallMesh, u + new Vector3(-wx * .5f, lintel, -wz * .5f), wx, wz, ew, false, Dark_);
                 if (!corridorPart.pit)
                 {
-                    Slab(floorMesh, u - new Vector3(wx * .5f, 0, wz * .5f), wx, wz, nx, nz, true, Dark_, 1,
-                        (a, b) => (Noise(a * 3, b * 3) - .5f) * .03f);
+                    HallSlab(floorMesh, u - new Vector3(wx * .5f, 0, wz * .5f), wx, wz, ew, true, Dark_);
                     Helpers.NewBoxCollider(corridor.root, u - corridor.middle + Vector3.down * .5f, new Vector3(wx, 1, wz),
                         GameConstants.World, "floor");
                     continue;

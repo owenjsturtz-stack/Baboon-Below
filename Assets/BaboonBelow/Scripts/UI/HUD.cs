@@ -14,15 +14,17 @@ namespace BB
         static readonly Transform[] chgF = new Transform[2];
         static readonly Material[] chgM = new Material[2];
         static readonly float[] warn = new float[2];
-        static TextMeshPro healthText, banT, golT, bossT, comboT, waitT;
-        static Transform healthFill, healthGhost, bossF, bossG;
-        static Material healthMaterial;
+        static TextMeshPro banT, golT, bossT, comboT, waitT;
+        static Transform cord, bossF, bossG;
+        static Mesh viewBeads;
+        const float BossBar = .66f;
+        static int beadCount, beadVersion;
+        /// <summary>The color of calm writing, like old paper.</summary>
+        public static readonly Color parchment = new Color(.95f, .89f, .74f);
         static MeshRenderer vignette, tunnel, black;
         static Material vigM, tunM, blackM;
         static float yaw;
         static float pitch;
-        static float hpShow = 1;
-        static float hpGhost = 1;
         static float bossGhost = 1;
         static float vigA;
         static float blackA = 1;
@@ -85,32 +87,30 @@ namespace BB
             mapKey = 0;
             mapA = null;
             banWas = 0;
-            NewQuad(bottomPanel, "back", new Vector3(.025f, 0, 0), .36f, .046f, new Color(.05f, .03f, .04f, .75f), 100);
-            healthGhost = NewQuad(bottomPanel, "ghost", Vector3.zero, .34f, .030f, new Color(1, .85f, .5f, .9f), 101);
-            healthFill = NewQuad(bottomPanel, "fill", Vector3.zero, .34f, .030f, Color.white, 102);
-            healthMaterial = MaterialOf(healthFill);
-            NewQuad(bottomPanel, "heart", new Vector3(-.178f, 0, 0), .070f, .070f, new Color(1, .30f, .28f), 103, "icons");
-            SetIcon(bottomPanel.Find("heart"), 4);
-            healthText = NewText(bottomPanel, "", .27f, Color.white, new Vector3(.025f, 0, 0));
-            var quad = NewQuad(bottomPanel, "banana", new Vector3(-.13f, -.050f, 0), .046f, .046f, new Color(1, .85f, .25f), 103, "icons");
+            cord = NewQuad(bottomPanel, "cord", Vector3.zero, .30f, .0045f, new Color(.16f, .10f, .07f), 100);
+            var beadRow = NewQuad(bottomPanel, "beads", Vector3.zero, 1, 1, Color.white, 101, "bead");
+            viewBeads = beadRow.GetComponent<MeshFilter>().sharedMesh = new Mesh { name = "beads" };
+            viewBeads.MarkDynamic();
+            beadCount = beadVersion = -1;
+            var quad = NewQuad(bottomPanel, "banana", new Vector3(-.082f, -.036f, 0), .030f, .030f, new Color(1, .84f, .42f), 103, "icons");
             SetIcon(quad, 3);
-            banT = NewText(bottomPanel, "0", .32f, new Color(1, .92f, .55f), new Vector3(-.100f, -.050f, 0), TextAlignmentOptions.Left);
-            var gi = NewQuad(bottomPanel, "golden", new Vector3(.045f, -.050f, 0), .046f, .046f, new Color(1, .62f, .10f), 103, "icons");
+            banT = NewText(bottomPanel, "0", .22f, parchment, new Vector3(-.062f, -.036f, 0), TextAlignmentOptions.Left);
+            var gi = NewQuad(bottomPanel, "golden", new Vector3(.032f, -.036f, 0), .030f, .030f, new Color(1, .66f, .26f), 103, "icons");
             SetIcon(gi, 6);
-            golT = NewText(bottomPanel, "0", .32f, new Color(1, .75f, .25f), new Vector3(.075f, -.050f, 0), TextAlignmentOptions.Left);
-            NewQuad(topPanel, "back", Vector3.zero, .92f, .046f, new Color(.05f, .03f, .04f, .8f), 100);
-            bossG = NewQuad(topPanel, "ghost", Vector3.zero, .90f, .030f, new Color(1, .9f, .6f, .9f), 101);
-            bossF = NewQuad(topPanel, "fill", Vector3.zero, .90f, .030f, new Color(.95f, .22f, .20f), 102);
-            bossT = NewText(topPanel, "", .62f, new Color(1, .86f, .6f), new Vector3(0, .062f, 0));
+            golT = NewText(bottomPanel, "0", .22f, parchment, new Vector3(.052f, -.036f, 0), TextAlignmentOptions.Left);
+            NewQuad(topPanel, "back", Vector3.zero, BossBar + .012f, .017f, new Color(.07f, .045f, .035f, .85f), 100);
+            bossG = NewQuad(topPanel, "ghost", Vector3.zero, BossBar, .009f, new Color(.95f, .82f, .58f, .9f), 101);
+            bossF = NewQuad(topPanel, "fill", Vector3.zero, BossBar, .009f, new Color(.66f, .13f, .09f), 102);
+            bossT = NewText(topPanel, "", .40f, parchment, new Vector3(0, .040f, 0));
             comboT = NewText(combo, "", .8f, new Color(1, .85f, .3f), Vector3.zero);
             waitT = NewText(root, "", .42f, Color.white, Vector3.zero);
             for (int i = 0; i < 2; i++)
             {
                 chargeBars[i] = new GameObject("charge").transform;
                 chargeBars[i].SetParent(root, false);
-                NewQuad(chargeBars[i], "b", Vector3.zero, .094f, .016f, new Color(.05f, .03f, .04f, .7f),
+                NewQuad(chargeBars[i], "b", Vector3.zero, .070f, .0085f, new Color(.07f, .045f, .035f, .7f),
                     98).GetComponent<Renderer>().sharedMaterial.SetFloat(ShaderIds.ZT, 4);
-                chgF[i] = NewQuad(chargeBars[i], "f", Vector3.zero, .088f, .010f, Color.white, 99);
+                chgF[i] = NewQuad(chargeBars[i], "f", Vector3.zero, .066f, .0045f, Color.white, 99);
                 chgM[i] = MaterialOf(chgF[i]);
                 chgM[i].SetFloat(ShaderIds.ZT, 4);
             }
@@ -264,6 +264,51 @@ namespace BB
             target.SetPositionAndRotation(point, Quaternion.LookRotation(point - PlayerMovement.Instance.camT.position, view * Vector3.up));
         }
 
+        /// <summary>The row of beads for players who want to see their life in front of them.</summary>
+        static void DrawBeads()
+        {
+            const float Size = .0262f;
+            int count = HealthBeads.Count;
+            if (beadCount != count)
+            {
+                beadCount = count;
+                beadVersion = -1;
+                var vertices = new Vector3[count * 4];
+                var uv = new Vector2[count * 4];
+                var triangles = new int[count * 6];
+                for (int i = 0; i < count; i++)
+                {
+                    float x = (i - count * .5f) * Size;
+                    // a real string of beads hangs down in the middle
+                    float hang = Mathf.Abs(i - (count - 1) * .5f) / count;
+                    float y = (hang * hang - .12f) * .045f;
+                    for (int k = 0; k < 4; k++)
+                    {
+                        uv[i * 4 + k] = new Vector2(k == 1 || k == 2 ? 1 : 0, k > 1 ? 1 : 0);
+                        vertices[i * 4 + k] = new Vector3(x + uv[i * 4 + k].x * Size, y + (uv[i * 4 + k].y - .5f) * Size, 0);
+                    }
+
+                    new[] { i * 4, i * 4 + 2, i * 4 + 1, i * 4, i * 4 + 3, i * 4 + 2 }.CopyTo(triangles, i * 6);
+                }
+
+                viewBeads.Clear();
+                viewBeads.vertices = vertices;
+                viewBeads.uv = uv;
+                viewBeads.triangles = triangles;
+                viewBeads.bounds = new Bounds(Vector3.zero, Vector3.one);
+                cord.localScale = new Vector3(count * Size + .03f, .0045f, 1);
+            }
+
+            if (beadVersion == HealthBeads.Version)
+                return;
+            beadVersion = HealthBeads.Version;
+            for (int i = 0; i < count * 4; i++)
+                viewBeadColors[i] = HealthBeads.Colors[i / 4];
+            viewBeads.SetColors(viewBeadColors, 0, count * 4);
+        }
+
+        static readonly Color[] viewBeadColors = new Color[HealthBeads.Most * 4];
+
         static void Fill(Transform target, float width, float forward, float x0)
         {
             forward = Mathf.Clamp01(forward);
@@ -275,7 +320,6 @@ namespace BB
             target.localPosition = point;
         }
 
-        static int shownHealth = -1;
         static int golN = -1;
         static int comboN = -1;
     }

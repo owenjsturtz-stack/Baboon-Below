@@ -21,6 +21,7 @@ namespace BB
         Levers,
         Well,
         Smith,
-        Captive
+        Captive,
+        Idol
     }
 }

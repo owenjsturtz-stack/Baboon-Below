@@ -191,7 +191,7 @@ namespace BB
                 RoomType.Climb => 't',
                 RoomType.Arena => 'a',
                 RoomType.Captive => 'p',
-                RoomType.Challenge => 'r',
+                RoomType.Challenge or RoomType.Idol => 'r',
                 RoomType.Boss => bossKind == EnemyKind.Mossjaw ? '1' : bossKind == EnemyKind.Magmaw ? '2' : bossKind == EnemyKind.Widow
                 ? '4' : '3',
                 _ => 'c'
@@ -259,7 +259,7 @@ namespace BB
             float lo = room.type == RoomType.Boss ? 5.4f : tower ? 4.8f
                 : Mathf.Max(axe ? 4.4f : 0, sizeOf == 0 ? 3.6f : sizeOf == 1 ? 3.8f : sizeOf == 2 ? 4.6f : 5.4f);
             float hi = Mathf.Max(lo + .4f, sizeOf == 0 ? 4.6f : sizeOf == 1 ? 5.4f : 6.4f);
-            room.ceilingHeight = Tall ? Mathf.Round(random.FloatBetween(lo, hi) * 5) / 5 : GameConstants.WallH;
+            room.ceilingHeight = Tall ? Mathf.Round(random.FloatBetween(lo, hi) * 5) / 5 : room.type == RoomType.Boss ? BossWalls : GameConstants.WallH;
             room.vault = random.Weighted(1, 4, 1.5f) switch
             {
                 0 => .15f,

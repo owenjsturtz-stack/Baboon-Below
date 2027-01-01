@@ -28,12 +28,19 @@ namespace BB
 
         static readonly List<OrbRush> rushes = new List<OrbRush>();
         static readonly HashSet<int> mimics = new HashSet<int>();
+        static void Coins(Room room, Vector3 place, float yaw, float size)
+        {
+            World.Piece(room.root, "coins_heap", place, Quaternion.Euler(0, yaw, 0), Vector3.one * size, room.lights);
+        }
+
         static GameObject Prop(Room room, string message, Vector3 point, float yaw, float s, bool col = false, Vector3 cs = default)
         {
-            var created = Helpers.NewObject(message, room.root, AssetLoader.Mesh(message), AssetLoader.Char("Props"));
+            var created = new GameObject(message);
+            created.transform.SetParent(room.root, false);
             created.transform.position = point;
             created.transform.rotation = Quaternion.Euler(0, yaw, 0);
             created.transform.localScale = Vector3.one * s;
+            World.Piece(created.transform, message, point, created.transform.rotation, created.transform.lossyScale, room.lights);
             if (col)
                 Helpers.NewBoxCollider(created.transform, new Vector3(0, cs.y * .5f, 0), cs, GameConstants.World);
             return created;
@@ -60,12 +67,12 @@ namespace BB
                             mimics.Add(otherRoom.id);
                         else
                             Chest(otherRoom, middle, yawOf, .8f);
-                        Prop(otherRoom, "goldpile", middle + side * 1.6f - forward * 1.4f, random.FloatBetween(0, 360), 1);
-                        Prop(otherRoom, "goldpile", middle - side * 1.7f - forward * 1.0f, random.FloatBetween(0, 360), .8f);
+                        Coins(otherRoom, middle + side * 1.6f - forward * 1.4f, random.FloatBetween(0, 360), 1);
+                        Coins(otherRoom, middle - side * 1.7f - forward * 1.0f, random.FloatBetween(0, 360), .8f);
                         break;
                     case RoomType.Secret:
                         Chest(otherRoom, middle, yawOf, 1.8f);
-                        Prop(otherRoom, "goldpile", middle + side * 1.5f, random.FloatBetween(0, 360), 1.1f);
+                        Coins(otherRoom, middle + side * 1.5f, random.FloatBetween(0, 360), 1.1f);
                     {
                         bool done = false;
                         Transform target = Prop(otherRoom, "skulls", middle - side * 1.6f, yawOf, 1).transform;
@@ -159,7 +166,9 @@ namespace BB
             var pivot = new GameObject("lid").transform;
             pivot.SetParent(prop.transform, false);
             pivot.localPosition = new Vector3(0, .36f, -.24f);
-            var lid = Helpers.NewObject("lid", pivot, AssetLoader.Mesh("chest_lid"), AssetLoader.Char("Props"));
+            var lid = new GameObject("lid");
+            lid.transform.SetParent(pivot, false);
+            World.PieceIn(lid.transform, "chest_lid", Vector3.zero, Quaternion.identity, Vector3.one, otherRoom.lights);
             float open = 0;
             bool o = false;
             Interactable thing = null;
@@ -211,31 +220,49 @@ namespace BB
             Prop(room, "stall", middle - forward * back, yawOf, 1, true, new Vector3(2.2f, .8f, .7f));
             NpcBaboon.Add(room.root, middle - forward * (back + .72f) + Vector3.up * .46f, yawOf, 1, 1, "Uncle Bo");
             float speed = wide ? 1.75f : 1.25f;
-            var rollWeapon = Rewards.RollWeapon(.5f);
-            var weapon = Rewards.RollWeapon(1.2f);
-            Vector3 At(float x) => middle + side * x * speed + forward * (-.2f + Mathf.Abs(x) * .25f);
-            Rewards.Stand(At(-1.5f), rollWeapon, Rewards.WeaponPrice(rollWeapon), room);
-            Rewards.Stand(At(-.5f), weapon, Rewards.WeaponPrice(weapon), room);
-            Rewards.Fruit(At(.5f), .4f, 0, room, Rewards.Price(18 + 3 * Mathf.Min(DungeonRun.floor, 12)));
-            Rewards.Anvil(At(1.5f), 32, room, 3);
-            // one boon for sale on the counter
-            var bp = new GameObject("shop boon").transform;
-            bp.SetParent(room.root, false);
-            bp.position = middle - forward * (back - .55f) + Vector3.up * .95f;
-            bp.rotation = Quaternion.LookRotation(forward);
-            bool sold = false;
-            int cost = Rewards.Price(46 + 7 * Mathf.Min(DungeonRun.floor, 12));
-            var pushButton = new PushButton(NewT(bp, new Vector3(0, -.02f, .05f)), Vector3.zero, .62f, .13f, "", GameMenus.Purple, () =>
+            float away = Mathf.Min((Mathf.Abs(side.x) > .5f ? room.HalfWidth : room.HalfHeight) - 1.75f, 2.95f);
+            var board = WeaponBoard(room, middle - forward * (back - .25f) - side * away, yawOf + 20);
+            var table = LootTable(room, middle - forward * (back - .45f) + side * away, yawOf - 20);
+            var first = Rewards.RollWeapon(.5f);
+            var second = Rewards.RollWeapon(1.2f);
+            Rewards.Stand(board.TransformPoint(new Vector3(-.60f, 0, 0)), first, Rewards.WeaponPrice(first), room, false, null, board);
+            Rewards.Stand(board.TransformPoint(new Vector3(.60f, 0, 0)), second, Rewards.WeaponPrice(second), room, false, null, board);
+            Rewards.Fruit(table.TransformPoint(new Vector3(.68f, 0, 0)), .4f, 0, room, Rewards.Price(18 + 3 * Mathf.Min(DungeonRun.floor, 12)), table);
+            Rewards.BoonForSale(table.TransformPoint(new Vector3(-.42f, 0, 0)), table, Rewards.Price(46 + 7 * Mathf.Min(DungeonRun.floor, 12)), room,
+                World.Free(room, middle + forward * 1.3f));
+            Rewards.Anvil(middle + side * 1.5f * speed + forward * .55f, 32, room, 3);
+        }
+
+        /// <summary>A big wooden board on two posts, with a lantern.</summary>
+        static Transform WeaponBoard(Room room, Vector3 place, float yaw)
+        {
+            var root = new GameObject("weapon board").transform;
+            root.SetParent(room.root, false);
+            root.SetPositionAndRotation(place, Quaternion.Euler(0, yaw, 0));
+            var lamp = new Vector3(-1.34f, 1.98f, .12f);
+            room.lights.Add(new LightSource(root.TransformPoint(lamp + new Vector3(.1f, -.2f, .35f)), World.biome.torch * .9f, 5));
+            World.PieceIn(root, "weapon_board", new Vector3(0, 1.45f, -.055f), Quaternion.identity, Vector3.one, room.lights);
+            for (int s = -1; s <= 1; s += 2)
             {
-                if (RunInventory.bananas < cost)
-                    return;
-                sold = true;
-                RunInventory.bananas -= cost;
-                SoundPlayer.PlayUi("buy");
-                Rewards.Boons(World.Free(room, middle + forward * 1.3f), 0, room, true);
-            }, .32f);
-            pushButton.isAllowed = () => !sold && RunInventory.bananas >= cost;
-            pushButton.text = () => sold ? "SOLD, ENJOY!" : "PICK A BOON  " + cost + " bananas";
+                World.PieceIn(root, "mine_post", new Vector3(s * 1.12f, 0, -.20f), Quaternion.identity, new Vector3(.62f, .54f, .62f), room.lights);
+            }
+
+            World.PieceIn(root, "lantern_old", lamp, Quaternion.identity, Vector3.one, room.lights);
+            Helpers.NewBoxCollider(root, new Vector3(0, 1.1f, -.1f), new Vector3(2.7f, 2.2f, .14f), GameConstants.World);
+            return root;
+        }
+
+        static Transform LootTable(Room room, Vector3 place, float yaw)
+        {
+            var table = new GameObject("loot table").transform;
+            table.SetParent(room.root, false);
+            table.SetPositionAndRotation(place, Quaternion.Euler(0, yaw, 0));
+            var flame = new Vector3(1.0f, .84f, -.18f);
+            room.lights.Add(new LightSource(table.TransformPoint(flame + Vector3.up * .3f), World.biome.torch * .6f, 3.2f));
+            World.PieceIn(table, "loot_table", Vector3.zero, Quaternion.identity, Vector3.one, room.lights);
+            World.PieceIn(table, "candles_wax", flame, Quaternion.identity, Vector3.one * .62f, room.lights);
+            Helpers.NewBoxCollider(table, Vector3.up * .42f, new Vector3(2.3f, .84f, .78f), GameConstants.World);
+            return table;
         }
 
         static Transform NewT(Transform parent, Vector3 lp)
@@ -255,6 +282,7 @@ namespace BB
             board.SetParent(room.root, false);
             board.position = middle - forward * .35f + Vector3.up * .66f;
             board.rotation = Quaternion.LookRotation(-forward);
+            GameMenus.Sign(board, 1.20f, .28f);
             int blood = 0;
             int greed = 0;
             var red = new PushButton(board, new Vector3(-.30f, 0, 0), .54f, .20f, "", GameMenus.Red, () =>
@@ -310,7 +338,7 @@ namespace BB
         static void Rest(Room room, Vector3 forward, Vector3 side, float yaw)
         {
             var middle = room.center;
-            Prop(room, "campfire", middle - forward * .9f, yaw, 1.1f);
+            Prop(room, "fire_ring", middle - forward * .9f, yaw, 1.1f);
             Prop(room, "log", middle - forward * .9f + side * 1.3f, yaw + 80, 1);
             Prop(room, "log", middle - forward * .9f - side * 1.3f, yaw + 100, 1);
             World.Fire(room.root, middle - forward * .9f + Vector3.up * .12f, .34f);
@@ -320,6 +348,7 @@ namespace BB
             board.SetParent(room.root, false);
             board.position = middle + forward * .55f + Vector3.up * .60f;
             board.rotation = Quaternion.LookRotation(-forward);
+            GameMenus.Sign(board, 1.40f, .27f);
             void Done()
             {
                 used = true;
@@ -363,6 +392,7 @@ namespace BB
             var board = new GameObject("home").transform;
             board.SetParent(otherRoom.root, false);
             board.position = place + Vector3.up * .62f;
+            GameMenus.Sign(board, .64f, .22f, 0, false);
             GameMenus.Add(new Interactable { transform = group, radius = .01f, room = otherRoom, tick = deltaTime =>
             {
                 group.position = place + Vector3.up * (1.35f + Mathf.Sin(Time.time * 1.5f) * .06f);

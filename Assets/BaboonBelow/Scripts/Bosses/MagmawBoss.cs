@@ -13,9 +13,11 @@ namespace BB
         float up, open, bubble, geyserTimer;
         int shots;
         bool init;
-        public override Vector3 Center => init ? head.Position : position + Vector3.up * 2.5f;
+        public override Vector3 Center => init ? head.Position : position + Vector3.up * (2.5f * scale);
         public override Vector3 AimPoint => head.Position;
-        public override float Bound => 5;
+        public override float Bound => 5 * scale;
+        /// <summary>How much farther its attacks reach because of its size.</summary>
+        float Far => Mathf.Lerp(1, scale, .6f);
 
         float Deep => state == EnemyState.Hide ? 1 - Helpers.Smooth(.0f, .7f, -StateTime + 100) : 0;
         public override bool Hittable => state != EnemyState.Hide && up > .3f;
@@ -30,7 +32,7 @@ namespace BB
             for (int i = 1; i < 7; i++)
                 Ball(segmentNames[i], new Vector3(0, -.9f + i * .55f, 0), .66f, .65f);
             up = 0;
-            headTgt = position + Vector3.up * 3;
+            headTgt = position + Vector3.up * (3 * scale);
         }
 
         protected override void Entered()
@@ -69,7 +71,7 @@ namespace BB
                 if (cool > 0)
                     return;
                 float radius = Dist;
-                if (StateTime > 9 || radius > 8.5f || count >= 4)
+                if (StateTime > 9 || radius > 8.5f * Far || count >= 4)
                 {
                     count = 0;
                     SetState(EnemyState.Hide, 0, World.Hole(player.Feet, position));
@@ -77,7 +79,7 @@ namespace BB
                 }
 
                 count++;
-                int a = radius < 5.6f ? Pick((1, 4f), (2, 1.6f), (3, 1.4f), (4, .8f), (6, phase2 > 0 ? 1.5f : 0f))
+                int a = radius < 5.6f * Far ? Pick((1, 4f), (2, 1.6f), (3, 1.4f), (4, .8f), (6, phase2 > 0 ? 1.5f : 0f))
                     : Pick((2, 3f), (3, 1.2f), (4, 1.2f), (6, phase2 > 0 ? 2f : 0f));
                 if (a == 4 && Alive > 4)
                     a = 2;
@@ -104,7 +106,7 @@ namespace BB
                     Face(DirectionTo(player), deltaTime, 1.6f);
                     aimPoint = player.Feet + player.velocity.Flat() * .18f;
                     var vector = (aimPoint - position).Flat();
-                    aimPoint = position + vector.normalized * Mathf.Clamp(vector.magnitude, 1.9f, 4.9f);
+                    aimPoint = position + vector.normalized * Mathf.Clamp(vector.magnitude, 1.9f * Far, 4.9f * scale);
                 }
 
                 if (StateTime > WindupTime)
@@ -252,7 +254,7 @@ namespace BB
             {
                 SoundPlayer.Play(step == 1 ? "snort" : "roar_worm", Center, .8f, step == 1 ? .7f : 1.3f);
                 if (step == 1)
-                    VisualEffects.Warn(aimPoint, 1.25f, new Color(1, .4f, .15f), WindupTime + .3f);
+                    VisualEffects.Warn(aimPoint, 1.25f * Far, new Color(1, .4f, .15f), WindupTime + .3f);
             }
 
             if (state == EnemyState.Hide)
@@ -266,7 +268,7 @@ namespace BB
                 SoundPlayer.Play("explode", position, .6f);
                 VisualEffects.Burst(VisualEffects.T.Glow, position + Vector3.up * .3f, 26, 5, .4f, .8f, type.color, default, 5);
                 struck = false;
-                Near01(position, 2f, .8f, 6);
+                Near01(position, 2f * Far, .8f, 6);
             }
 
             if (state == EnemyState.Act && step == 3)
@@ -295,15 +297,15 @@ namespace BB
                 }
 
                 if (Once(1.05f, deltaTime))
-                    VisualEffects.Warn(aimPoint, 1.9f, new Color(1, .4f, .1f), 1);
+                    VisualEffects.Warn(aimPoint, 1.9f * Far, new Color(1, .4f, .1f), 1);
             }
 
             if (state == EnemyState.Act && step == 1)
             {
                 if (StateTime > .08f)
-                    Bite(head.Position, .72f, 1.25f, 6);
+                    Bite(head.Position, .72f * scale, 1.25f, 6);
                 if (Once(.30f, deltaTime))
-                    Quake(aimPoint, 2, new Color(1, .6f, .3f));
+                    Quake(aimPoint, 2 * Far, new Color(1, .6f, .3f));
             }
 
             if (state == EnemyState.Wind && Once(WindupTime * .72f, deltaTime))
@@ -330,7 +332,7 @@ namespace BB
                     {
                         var center = Helpers.SegClosest(middle, beamAt, localPlayer.Chest);
                         var segClosest = Helpers.SegClosest(PlayerMovement.Instance.Feet, localPlayer.head, center);
-                        if ((center - segClosest).magnitude < .55f)
+                        if ((center - segClosest).magnitude < .55f * Far)
                         {
                             beamT = .5f;
                             localPlayer.Hurt(type.damage * dmgMul * .6f, middle, 2, this, false);
@@ -356,37 +358,38 @@ namespace BB
             }
         }
 
-        protected override Vector3 VisOff => Vector3.up * (-4.6f * (1 - Helpers.Smooth(0, 1, up)) - .35f);
+        protected override Vector3 VisOff => Vector3.up * ((-4.6f * (1 - Helpers.Smooth(0, 1, up)) - .35f) * scale);
 
         protected override void Anim(float deltaTime)
         {
             init = true;
             var q = Quaternion.Euler(0, yaw, 0);
             float sine = Mathf.Sin(Time.time * 1.6f);
-            Vector3 target = position + q * new Vector3(sine * .35f, 3.0f + Mathf.Sin(Time.time * 2.3f) * .15f, 1.1f);
+            Vector3 At(float x, float y, float z) => position + q * new Vector3(x, y, z) * scale;
+            Vector3 target = At(sine * .35f, 3.0f + Mathf.Sin(Time.time * 2.3f) * .15f, 1.1f);
             float speed = 5;
             var lookAt = Target != null ? Target.Chest : position + q * Vector3.forward * 4;
             if (state == EnemyState.Wind)
             {
                 if (step == 1)
-                    target = position + q * new Vector3(0, 3.5f, -.75f) + Random.insideUnitSphere * .04f;
+                    target = At(0, 3.5f, -.75f) + Random.insideUnitSphere * .04f;
                 else
-                    target = position + q * new Vector3(0, 3.3f, .1f);
+                    target = At(0, 3.3f, .1f);
             }
             else if (state == EnemyState.Act && step == 1 || state == EnemyState.Recover && step == 1 && StateTime < 1.35f)
             {
-                target = aimPoint + Vector3.up * .62f;
+                target = aimPoint + Vector3.up * (.62f * scale);
                 speed = 26;
                 lookAt = aimPoint + (aimPoint - position).Flat().normalized * .4f;
             }
             else if (state == EnemyState.Act && step == 3)
             {
-                target = position + q * new Vector3(0, 2.7f, .9f);
+                target = At(0, 2.7f, .9f);
                 lookAt = BeamAt;
             }
             else if (state == EnemyState.Stun)
             {
-                target = position + q * new Vector3(sine * .5f, 1.1f + Mathf.Sin(StateTime * 4) * .15f, 2.5f);
+                target = At(sine * .5f, .85f + Mathf.Sin(StateTime * 4) * .10f, 2.5f);
                 lookAt = target + q * new Vector3(sine, .1f, 1);
                 speed = 4;
             }

@@ -11,6 +11,8 @@ namespace BB
         {
             "Hall" => hallMesh,
             "Decor" => decorMesh,
+            "Ruins" => ruinMesh,
+            "Camp" => campMesh,
             _ => propMesh
         };
         /// <summary>A decoration you can touch: its picture, a collider that fits, and big ones also close the walking grid.</summary>
@@ -29,7 +31,9 @@ namespace BB
             "pillar", "column", "brazier", "arch", "anvil", "basalt", "rock_a", "rock_b", "crystal_big", "crystal_small", "skulls", "beam",
             "gear", "stalactite", "statue", "snowpile", "icespikes", "crossed", "bridge", "block", "firebowl", "bookcase", "bench", "table",
             "table_long", "barrel", "crate", "furnace", "gate", "portal", "dais", "throne", "shelf", "stall", "pedestal", "goldpile",
-            "chest_base", "rack", "armorstand", "cage"
+            "chest_base", "rack", "armorstand", "cage", "beam_old", "brace", "mine_frame", "mine_post", "rail", "cart", "coal_heap", "sack",
+            "fire_ring", "king_relief", "hammer_giant", "anvil_old", "window_cold", "coffin", "item_stand", "table_map", "coins_heap", "signpost_pole", "boulder", "tent_big", "log_bench", "stump_seat",
+            "table_round", "weapon_board", "loot_table", "tree_big", "temple_head"
         };
         static readonly List<Vector3> colliderVertices = new List<Vector3>();
         static readonly List<int> colliderIndices = new List<int>();
@@ -55,6 +59,8 @@ namespace BB
             Firm(target, propMesh, top);
             Firm(target, hallMesh, top);
             Firm(target, decorMesh, top);
+            Firm(target, ruinMesh, top);
+            Firm(target, campMesh, top);
             // the walls are flat boxes, the picture has a foot, a ledge and corners in front of them: only what sticks out needs its own collider. Doors and crates ("col") can go away, they hide nothing
             colliderBounds.Clear();
             foreach (var box in target.GetComponentsInChildren<BoxCollider>())

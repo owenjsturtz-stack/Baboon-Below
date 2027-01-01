@@ -84,6 +84,7 @@ namespace BB
             invited.Clear();
             inviter = null;
             openAt = 0;
+            ForgetNotes();
         }
 
         static void Send(string text, IPEndPoint iPEndPoint)
@@ -154,6 +155,7 @@ namespace BB
             }
 
             float now = Time.unscaledTime;
+            TickNotes(now);
             int was = seen.Count;
             seen.RemoveAll(s => now - s.time > 9);
             if (was != seen.Count)
@@ -167,7 +169,7 @@ namespace BB
             if (now > next && Player.LocalPlayer != null)
             {
                 next = now + 2;
-                if (!Hidden && Data.seeMe < 2)
+                if (!Hidden && Data.seeMe < 2 && !OnlyNotes)
                     Send(MyTag + "|P|" + GameConstants.Version + "|" + Card(Data.seeMe == 1) + "|"
                         + (MultiplayerManager.role == MultiplayerManager.Role.Host ? 1 : 0) + "|" + Player.All.Count + "|"
                         + (DungeonRun.phase == RunPhase.Dungeon ? DungeonRun.floor + 1 : 0) + "|"
@@ -209,7 +211,8 @@ namespace BB
                 }
 
                 letter.next = now + .8f;
-                Send(MyTag + "|D|" + GameConstants.Version + "|" + letter.kind + "|" + letter.id + "|" + letter.uid + "|" + Card(false),
+                Send(MyTag + "|D|" + GameConstants.Version + "|" + letter.kind + "|" + letter.id + "|" + letter.uid + "|" + Card(false) + "|"
+                    + (letter.kind == "FR" || letter.kind == "FA" || letter.kind == "HI" ? OnlineLobby.MyNumber : ""),
                     online?.address);
             }
         }
@@ -256,6 +259,8 @@ namespace BB
             var friend = ReadCard(parts, 6);
             if (friend == null || FindIn(Data.blocked, friend.uid) != null)
                 return;
+            if (parts.Length > 17 && IsNumber(parts[17]))
+                friend.net = parts[17];
             Send(MyTag + "|K|" + GameConstants.Version + "|" + parts[4], address);
             if (address != null)
                 Remember(friend, address, false, false, 1, 0, 0, "");

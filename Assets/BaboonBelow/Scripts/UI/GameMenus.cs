@@ -27,7 +27,7 @@ namespace BB
         static readonly PushButton[] hovB = new PushButton[2];
         static readonly Interactable[] hovT = new Interactable[2];
         public static readonly Color Dark = new Color(.13f, .10f, .10f);
-        public static readonly Color Wood = new Color(.42f, .27f, .17f);
+        public static readonly Color Wood = new Color(.60f, .41f, .26f);
         public static readonly Color Green = new Color(.30f, .62f, .26f);
         public static readonly Color Red = new Color(.74f, .24f, .20f);
         public static readonly Color Blue = new Color(.22f, .45f, .72f);
@@ -37,6 +37,8 @@ namespace BB
         public static readonly Color Cream = new Color(1f, .94f, .80f);
         /// <summary>True when this hand is busy with a button, an item or a bomb, so it should not swing or shoot.</summary>
         public static bool HoldsItem(int i) => busy[i] || holding[i] != 0;
+        /// <summary>This hand carries something so heavy that it can not push you.</summary>
+        public static bool CarriesHeavy(int i) => holding[i] == SpecialRooms.IdolCarried;
         public static void Init(Transform parent)
         {
             btns.Clear();
@@ -126,11 +128,19 @@ namespace BB
             board.SetParent(parent, false);
             board.localPosition = position;
             board.localRotation = Quaternion.Euler(0, faceYaw + 180, 0) * Quaternion.Euler(tilt, 0, 0);
-            Plank(board, new Vector3(0, 0, .045f), width + .11f, height + .11f, .06f, Frame, false);
-            Plank(board, new Vector3(0, 0, .02f), width, height, .03f, Panel, true);
+            if (legs)
+            {
+                WoodenBoard(board, width, height);
+            }
+            else
+            {
+                Plank(board, new Vector3(0, 0, .045f), width + .11f, height + .11f, .06f, Frame, false);
+                Plank(board, new Vector3(0, 0, .02f), width, height, .03f, Panel, true);
+            }
+
             if (!string.IsNullOrEmpty(title))
             {
-                var label = Text(board, title, .62f, new Color(1, .86f, .42f), width * .96f);
+                var label = Text(board, title, .72f, Cream, width * .96f);
                 label.transform.localPosition = new Vector3(0, height * .5f - .066f, -.004f);
             }
 
@@ -163,6 +173,8 @@ namespace BB
             public TextMeshPro title, subtitle;
             public float time, life;
             public Transform transform;
+            /// <summary>A menu was opened in front of this message, so it waits until the menu is gone.</summary>
+            public bool waits;
         }
 
         static readonly List<Msg> toasts = new List<Msg>();
@@ -182,12 +194,12 @@ namespace BB
             {
                 transform = row,
                 life = time,
-                title = Text(row, title, 1.15f, color, 0, TextAlignmentOptions.Center, true),
-                subtitle = Text(row, sub, .56f, Color.white, 0, TextAlignmentOptions.Center, true)
+                title = Text(row, title, .74f, Color.Lerp(HUD.parchment, color, .30f), 0, TextAlignmentOptions.Center, true),
+                subtitle = Text(row, sub, .44f, HUD.parchment, 0, TextAlignmentOptions.Center, true)
             };
-            msg.subtitle.transform.localPosition = Vector3.down * .095f;
+            msg.subtitle.transform.localPosition = Vector3.down * .066f;
+            msg.title.alpha = msg.subtitle.alpha = 0;
             toasts.Add(msg);
-            row.localScale = Vector3.one * .01f;
         }
 
         /// <summary>Host only: shows a message to every player.</summary>
@@ -197,10 +209,17 @@ namespace BB
         static void Toasts(float deltaTime)
         {
             bool up = PanelOpen || OwnerMenu.IsOpen || ModeratorMenus.IsOpen;
-            float y = PanelOpen ? .69f : up ? .84f : .20f;
+            float y = PanelOpen ? .69f : up ? .84f : -.27f;
             for (int i = toasts.Count - 1; i >= 0; i--)
             {
                 var toast = toasts[i];
+                if (toast.waits && PanelOpen)
+                {
+                    toast.transform.localScale = Vector3.one * .0001f;
+                    continue;
+                }
+
+                toast.waits = false;
                 toast.time += deltaTime;
                 if (toast.time > toast.life)
                 {
@@ -210,9 +229,11 @@ namespace BB
                 }
 
                 HUD.PlaceInView(toast.transform, new Vector3(0, y, 1.35f));
-                float s = Mathf.Max(.01f, Helpers.OutBack(toast.time / .22f)) * Mathf.Clamp01((toast.life - toast.time) / .2f);
-                toast.transform.localScale = Vector3.one * Mathf.Max(.01f, s) * (up ? .64f : .82f);
-                y += up ? .17f : .22f;
+                // messages come and go softly and never cover what is in front of me
+                float alpha = Mathf.Clamp01(toast.time / .25f) * Mathf.Clamp01((toast.life - toast.time) / .45f);
+                toast.title.alpha = toast.subtitle.alpha = alpha;
+                toast.transform.localScale = Vector3.one * (up ? .80f : 1);
+                y += .15f;
             }
         }
 
@@ -241,7 +262,6 @@ namespace BB
         // ---------- pots, crates and barrels in your hands
         static readonly Transform[] heldT = new Transform[2];
         static readonly int[] heldK = new int[2];
-        static readonly List<(TextMeshPro t, Func<string> v)> rows = new List<(TextMeshPro, Func<string>)>();
         static readonly string HelpPc =
             "<color=#FFD36B>MOVE</color>  W A S D to walk, the mouse to look. Walk against a block to climb it.\n<color=#FFD36B>FIGHT</color>  Left click swings your right hand, right click your left hand.\n<color=#FFD36B>SPECIAL</color>  Hit things to charge it, then press E (right hand) or F (left hand).\n<color=#FFD36B>SLAM</color>  C smashes the floor with both fists. It stops shockwaves too.\n<color=#FFD36B>PARRY</color>  Hit an enemy right when it glints.\n<color=#FFD36B>SLAP</color>  Hit enemy shots to send them back.\n<color=#FFD36B>USE</color>  Look at a sign, a weapon or a chest and left click.\n<color=#FFD36B>GRAB</color>  Hold G to grab bombs, pots, ivy and vines. Let go to throw.\n<color=#FFD36B>MORE</color>  R swaps with the weapon on your back, Shift frees your hands, H hoots, V takes out the camera, Tab opens this menu.\n<color=#FFD36B>FRIENDS</color>  The Code Machine in the castle opens games with friends and other players.";
         static readonly string HelpVr =

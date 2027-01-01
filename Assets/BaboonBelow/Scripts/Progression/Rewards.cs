@@ -98,13 +98,8 @@ namespace BB
             var color = BoonType.FamCol[(int)boonType.family];
             var target = new GameObject("tablet").transform;
             target.SetParent(parent, false);
-            var created = Helpers.NewObject("card", target, AssetLoader.Mesh("tablet"), AssetLoader.Char("Items"));
+            var created = Helpers.NewObject("card", target, AssetLoader.Mesh("tablet"), AssetLoader.Carved("Items", .95f));
             created.transform.localPosition = Vector3.zero;
-            var material = new Material(AssetLoader.EffectMaterial("fx_glow"));
-            material.SetColor(ShaderIds.Color, color.WithAlpha(.35f));
-            var model = Helpers.NewObject("glow", target, MeshShapes.Quad, material);
-            model.transform.localPosition = new Vector3(0, 0, -.06f);
-            model.transform.localScale = new Vector3(.95f, 1.15f, 1);
             int have = RunInventory.boon[(int)boonKind];
             var face = new GameObject("face").transform;
             face.SetParent(target, false);
@@ -217,6 +212,7 @@ namespace BB
                 bt.SetParent(root, false);
                 bt.localPosition = new Vector3(0, -.40f, .10f);
                 bt.localRotation = Quaternion.Euler(-18, 180, 0);
+                GameMenus.Sign(bt, .40f, .13f, 0, false);
                 pushButton = new PushButton(bt, Vector3.zero, .34f, .085f, "", GameMenus.Purple, () =>
                 {
                     int cost = Cost();
@@ -266,21 +262,14 @@ namespace BB
 
         /// <summary>A weapon on a stand. Grab it with the hand that should use it; your old weapon stays on the stand.</summary>
         public static Interactable Stand(Vector3 place, Weapon weapon, int price, Room otherRoom, bool camp = false,
-            Transform parent = null)
+            Transform parent = null, Transform board = null)
         {
             var root = new GameObject("stand").transform;
             root.SetParent(parent ? parent : otherRoom.root, false);
             root.position = place;
-            var pedestal = Helpers.NewObject("pedestal", root, AssetLoader.Mesh("pedestal"), AssetLoader.Char("Props"));
-            pedestal.transform.localScale = new Vector3(.62f, .55f, .62f);
+            var stand = new LootStand(root, otherRoom, board ? LootStand.Kind.Board : LootStand.Kind.Easel, board ? board.forward : default);
             var group = Helpers.NewObject("weapon", root, AssetLoader.Mesh(weapon.Type.mesh ?? "w_club"),
                 AssetLoader.Char("Items")).transform;
-            var material = new Material(AssetLoader.EffectMaterial("fx_glow"));
-            var gl = Helpers.NewObject("glow", root, MeshShapes.Disc, material).transform;
-            gl.localPosition = Vector3.up * .40f;
-            gl.localScale = Vector3.one * .8f;
-            var tg = GameMenus.Text(root, "", .48f, Color.white);
-            tg.transform.localPosition = Vector3.up * .22f;
             var cur = weapon;
             int cost = price;
             Interactable thing = null;
@@ -294,12 +283,12 @@ namespace BB
                     group.GetComponent<MeshRenderer>().sharedMaterial = cur.Type.SharedMaterial;
                 }
 
-                material.SetColor(ShaderIds.Color, cur.Tint.WithAlpha(has ? .6f : 0));
-                tg.text = cost > 0 ? cost + " bananas" : "";
+                stand.ShowWorth(has ? cur.rarity : 0);
+                stand.ShowPrice(cost);
                 thing.color = cur.Tint;
             }
 
-            thing = GameMenus.Add(new Interactable { transform = root, offset = Vector3.up * .60f, radius = .26f, room = otherRoom,
+            thing = GameMenus.Add(new Interactable { transform = root, offset = stand.Grip, radius = .27f, room = otherRoom,
                 label = "weapon", isAllowed = () => cur.Type.mesh != null, title = () => cur.Name,
                 info = () => "<color=#" + ColorUtility.ToHtmlStringRGB(cur.Tint) + ">" + Weapon.RarName[cur.rarity] + "</color>  "
                 + cur.Lines + (cost > 0 ? "\n<color=#FFD36B>" + cost + " bananas</color>"
@@ -325,42 +314,29 @@ namespace BB
             thing.data = () => cur;
             thing.tick = deltaTime =>
             {
-                float len = cur.Type.kind == WeaponKind.Shield ? 0 : cur.Type.reach * .5f;
-                var rot = Quaternion.Euler(0, Time.time * 40, 0) * Quaternion.Euler(cur.kind == WeaponKind.Shield ? 90 : -28, 0, 0);
-                float s = .85f * Mathf.Max(.01f, Helpers.OutBack(thing.pop)) * (1 + .1f * thing.hover);
-                group.SetPositionAndRotation(root.position + Vector3.up * (.62f + Mathf.Sin(Time.time * 2) * .02f)
-                    - rot * Vector3.forward * len * s, rot);
-                group.localScale = Vector3.one * s;
-                var vector = (tg.transform.position - PlayerMovement.Instance.head).Flat();
-                if (vector.sqrMagnitude > .01f)
-                {
-                    tg.transform.rotation = Quaternion.LookRotation(vector);
-                    tg.transform.position = root.position + Vector3.up * .22f - vector.normalized * .30f;
-                }
-
-                if (Helpers.Chance(deltaTime * 3) && cur.rarity > 1)
-                    VisualEffects.Emit(VisualEffects.T.Glow, root.position + Vector3.up * .5f + UnityEngine.Random.insideUnitSphere * .25f,
-                        Vector3.up * .3f, .06f, .8f, cur.Tint);
+                stand.Lay(group, cur, thing.hover, Mathf.Max(.01f, Mathf.SmoothStep(0, 1, thing.pop)));
+                // only the best things glint now and then
+                if (cur.rarity > 2 && Helpers.Chance(deltaTime * .8f))
+                    VisualEffects.Emit(VisualEffects.T.Star, group.position + group.forward * Helpers.RandomBetween(.1f, .6f), Vector3.zero, .09f, .35f,
+                        new Color(1, .93f, .74f));
             };
             Show();
             return thing;
         }
 
         /// <summary>Food: heals or makes you permanently healthier for this run.</summary>
-        public static void Fruit(Vector3 place, float heal, int maxHp, Room otherRoom, int price = 0)
+        public static void Fruit(Vector3 place, float heal, int maxHp, Room otherRoom, int price = 0, Transform counter = null)
         {
             var root = new GameObject("fruit").transform;
             root.SetParent(otherRoom.root, false);
             root.position = place;
-            var pedestal = Helpers.NewObject("pedestal", root, AssetLoader.Mesh("pedestal"), AssetLoader.Char("Props"));
-            pedestal.transform.localScale = new Vector3(.62f, .55f, .62f);
+            var stand = new LootStand(root, otherRoom, counter ? LootStand.Kind.Counter : LootStand.Kind.Table, counter ? counter.forward : default);
+            stand.ShowWorth(maxHp > 0 ? 3 : 0);
+            stand.ShowPrice(price);
             var group = Helpers.NewObject("heart", root, AssetLoader.Mesh("i_heart"), AssetLoader.Char("Items")).transform;
-            group.localScale = Vector3.one * (maxHp > 0 ? 2.4f : 1.9f);
-            var tg = GameMenus.Text(root, price > 0 ? price + " bananas" : "", .48f, Color.white);
-            tg.transform.localPosition = Vector3.up * .22f;
             Interactable thing = null;
             var tint = maxHp > 0 ? new Color(1, .75f, .3f) : new Color(1, .45f, .45f);
-            thing = GameMenus.Add(new Interactable { transform = root, offset = Vector3.up * .58f, radius = .24f, room = otherRoom,
+            thing = GameMenus.Add(new Interactable { transform = root, offset = Vector3.up * .95f, radius = .25f, room = otherRoom,
                 color = tint, label = "fruit", title = () => maxHp > 0 ? "Big Heart" : "Juicy Heart",
                 info = () => (maxHp > 0 ? "+" + maxHp + " maximum health for this run"
                 : "Heals " + Mathf.RoundToInt(heal * 100) + "% of your health")
@@ -397,18 +373,40 @@ namespace BB
                 VisualEffects.Burst(VisualEffects.T.Glow, root.position + Vector3.up * .6f, 16, 1.5f, .12f, .7f, tint);
                 thing.gone = true;
                 group.gameObject.SetActive(false);
-                tg.text = "";
+                stand.ShowPrice(0);
             } });
             thing.tick = deltaTime =>
             {
-                group.SetPositionAndRotation(root.position + Vector3.up * (.58f + Mathf.Sin(Time.time * 2.4f) * .025f),
-                    Quaternion.Euler(0, Time.time * 60, 0));
-                var vector = (tg.transform.position - PlayerMovement.Instance.head).Flat();
-                if (vector.sqrMagnitude > .01f)
-                {
-                    tg.transform.rotation = Quaternion.LookRotation(vector);
-                    tg.transform.position = root.position + Vector3.up * .22f - vector.normalized * .30f;
-                }
+                stand.Put(group, .035f, thing.hover, maxHp > 0 ? 2.4f : 1.9f);
+            };
+        }
+
+        /// <summary>A stone tablet on the counter: pay for it, and three boons appear to choose from.</summary>
+        public static void BoonForSale(Vector3 place, Transform counter, int price, Room room, Vector3 appears)
+        {
+            var root = new GameObject("boon for sale").transform;
+            root.SetParent(room.root, false);
+            root.position = place;
+            var stand = new LootStand(root, room, LootStand.Kind.Counter, counter.forward);
+            stand.ShowPrice(price);
+            var tablet = Helpers.NewObject("tablet", root, AssetLoader.Mesh("tablet"), AssetLoader.Char("Items")).transform;
+            tablet.localRotation = Quaternion.Euler(-62, 0, 0);
+            Interactable thing = null;
+            thing = GameMenus.Add(new Interactable { transform = root, offset = Vector3.up * .95f, radius = .27f, room = room,
+                color = new Color(.80f, .62f, 1), label = "boon", title = () => "Boon Tablet",
+                info = () => "Choose one of three boons\n<color=#FFD36B>" + price + " bananas</color>", onUse = hand =>
+            {
+                if (Time.time - thing.bornAt < .4f || thing.gone || !TryPay(price))
+                    return;
+                thing.gone = true;
+                tablet.gameObject.SetActive(false);
+                stand.ShowPrice(0);
+                Boons(appears, 0, room, true);
+            } });
+            thing.tick = deltaTime =>
+            {
+                tablet.localPosition = new Vector3(0, LootStand.Top + .11f + .05f * thing.hover, 0);
+                tablet.localScale = Vector3.one * (.82f + .05f * thing.hover);
             };
         }
 
@@ -428,6 +426,7 @@ namespace BB
             board.SetParent(root, false);
             board.localPosition = Vector3.up * .74f;
             board.rotation = Quaternion.LookRotation(-(front.sqrMagnitude < .1f ? Vector3.forward : front));
+            GameMenus.Sign(board, .96f, .44f, .07f, false);
             var head = GameMenus.Text(board, "MAKE A WEAPON STRONGER", .42f, new Color(1, .8f, .45f));
             head.transform.localPosition = Vector3.up * .20f;
             int Cost(int i) => price <= 0 ? 0 : Price(price + 22 * RunInventory.weapons[i].level);

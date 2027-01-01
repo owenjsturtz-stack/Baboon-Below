@@ -104,9 +104,11 @@ namespace BB
                         want[i] = roomSlots[i];
                 }
 
+                // a full list has let its oldest marks go. Wishing for them again would never end
+                var known = old ? safe : messages;
                 foreach (var key in old ? messages : safe)
                 {
-                    if (!(old ? safe : messages).Contains(key) && !wish.Contains(key))
+                    if (known.Count < MaxSafe && !known.Contains(key) && !wish.Contains(key))
                         wish.Add(key);
                 }
             }
@@ -237,6 +239,7 @@ namespace BB
                 onShelf[i] = "";
             }
 
+            ForgetKeptRoom();
             LoadMe();
             changes++;
             try
@@ -289,6 +292,7 @@ namespace BB
             while (left > 0 && Time.unscaledTime < now + 6)
                 yield return null;
             yield return Quiet(4);
+            RecognizeMe();
             if (GameOwner.IsThisDevice)
             {
                 for (int i = 0; i < Rooms; i++)
@@ -338,7 +342,11 @@ namespace BB
             Want,
             Paper,
             Home,
-            Badge
+            Badge,
+            Invite,
+            Yes,
+            No,
+            Room
         }
 
     }

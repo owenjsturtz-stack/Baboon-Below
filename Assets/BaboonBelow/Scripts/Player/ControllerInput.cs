@@ -157,7 +157,8 @@ namespace BB
                 trig = xRHand.trig.ReadValue<float>(),
                 buttonA = xRHand.buttonA.IsPressed(),
                 buttonB = xRHand.buttonB.IsPressed(),
-                stick = xRHand.stick.ReadValue<Vector2>()
+                stick = xRHand.stick.ReadValue<Vector2>(),
+                found = old.found
             };
             if (handInput.position == Vector3.zero)
             {
@@ -210,7 +211,11 @@ namespace BB
             else
             {
                 TestRobot.Drive(deltaTime);
+                TestRobot.LoseHands();
             }
+
+            Left.found |= Left.position != Vector3.zero;
+            Right.found |= Right.position != Vector3.zero;
 
             menuDown = menu && !menuWas;
             menuWas = menu;

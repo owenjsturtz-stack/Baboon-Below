@@ -10,7 +10,8 @@ namespace BB.EditorTools
 
         public override uint GetVersion() => 8;
         static bool Kit(string name) => name == "Props" || name == "Items" || name == "Hall" || name == "Gear" || name == "Machine"
-            || name == "Owner" || name == "Decor" || name == "Staff" || name == "Camera";
+            || name == "Owner" || name == "Decor" || name == "Staff" || name == "Camera" || name == "Ruins"
+            || name == "Camp";
         void OnPreprocessTexture()
         {
             if (!Ours || !assetPath.Contains("/Tex/"))
@@ -20,7 +21,7 @@ namespace BB.EditorTools
             bool data = name.EndsWith("_n") || name == "fx_noise";
             bool fx = name.StartsWith("fx_") && name != "fx_noise" || name == "icons";
             int size = name.StartsWith("Props_") || name.StartsWith("Items_") || name.StartsWith("Hall_") || name.StartsWith("Gear_")
-                || name.StartsWith("Decor_") ? 4096 : fx || name == "fx_noise" || name == "detail_n" || name.StartsWith("Camera_") ? 1024
+                || name.StartsWith("Decor_") || name.StartsWith("Ruins_") || name.StartsWith("Camp_") ? 4096 : fx || name == "fx_noise" || name == "detail_n" || name.StartsWith("Camera_") ? 1024
                 : 2048;
             textureImporter.textureType = TextureImporterType.Default;
             textureImporter.sRGBTexture = !data;

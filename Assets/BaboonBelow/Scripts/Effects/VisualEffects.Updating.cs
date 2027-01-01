@@ -7,6 +7,7 @@ namespace BB
     {
         public static void Tick(float deltaTime)
         {
+            SwingRibbon.TickAll();
             for (int i = pops.Count - 1; i >= 0; i--)
             {
                 var pop = pops[i];
@@ -90,6 +91,7 @@ namespace BB
 
         public static void ClearAll()
         {
+            SwingRibbon.ForgetAll();
             foreach (var chunk in chunks)
                 chunk.bits.Clear();
             for (int i = pops.Count - 1; i >= 0; i--)

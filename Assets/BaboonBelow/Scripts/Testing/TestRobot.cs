@@ -73,6 +73,8 @@ namespace BB
             if (sideT > 0)
             {
                 sideT -= deltaTime;
+                // it lets go of the vine it may be hanging on
+                ControllerInput.Left.grip = ControllerInput.Right.grip = 0;
                 delta = Quaternion.Euler(0, 85 * sideS, 0) * delta;
             }
 
@@ -189,6 +191,8 @@ namespace BB
                 ControllerInput.Left.grip = ControllerInput.Right.grip = 0;
                 Pose_(deltaTime);
                 FilmHand(deltaTime);
+                FightHands();
+                ShowArms();
                 return;
             }
 

@@ -78,7 +78,7 @@ namespace BB
             var tip = hand.position + hand.Forward * .075f;
             PushButton best = null;
             float bk = 1e9f;
-            float max = panel ? 3 : 1.5f;
+            float max = panel || MainMenu.IsOpen ? 3 : 2.2f;
             for (int k = 0; k < btns.Count; k++)
             {
                 var button = btns[k];
@@ -160,7 +160,9 @@ namespace BB
                 float length = Mathf.Max(.01f, bk - .10f);
                 line[i].SetPositionAndRotation(start + hand.Forward * length * .5f, Quaternion.LookRotation(hand.Forward));
                 line[i].localScale = new Vector3(.004f, .004f, length);
-                if (hand.trigDown)
+                if (best.onSlide != null && hand.trig)
+                    best.Drag(i);
+                else if (best.onSlide == null && hand.trigDown)
                     best.Press(i);
             }
         }
@@ -189,7 +191,9 @@ namespace BB
             {
                 best.hover = 1;
                 busy[0] = busy[1] = true;
-                if (ControllerInput.click)
+                if (best.onSlide != null && mouse != null && mouse.leftButton.isPressed)
+                    best.Drag(-1);
+                else if (best.onSlide == null && ControllerInput.click)
                     best.Press(-1);
                 return;
             }
@@ -322,7 +326,7 @@ namespace BB
             for (int i = 0; i < 2; i++)
             {
                 var hand = PlayerMovement.Instance.hands[i];
-                if (holding[i] == CameraTablet.Carried)
+                if (holding[i] == CameraTablet.Carried || CarriesHeavy(i))
                     continue;
                 if (holding[i] == -2)
                 {

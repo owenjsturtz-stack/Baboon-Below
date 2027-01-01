@@ -13,7 +13,7 @@ p{margin:0 0 14px;max-width:62ch;text-wrap:pretty}
 .wrap{max-width:1160px;margin:0 auto}
 
 /* top of the front page */
-.hero{position:relative;min-height:min(94vh,860px);display:flex;align-items:flex-end;padding:24px max(5vw,18px) clamp(28px,5vw,60px);background:var(--night) url(pictures/hero.jpg) 50% 30%/cover no-repeat}
+.hero{position:relative;min-height:min(94vh,860px);display:flex;align-items:flex-end;padding:24px max(5vw,18px) clamp(28px,5vw,60px);background:var(--night) url(pictures/background.jpg) 0% 30%/cover no-repeat}
 .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,transparent 45%,rgba(29,17,24,.78) 78%,var(--night))}
 .hero .wrap{position:relative;z-index:1;width:100%}
 .hero .logo{width:min(620px,86vw)}

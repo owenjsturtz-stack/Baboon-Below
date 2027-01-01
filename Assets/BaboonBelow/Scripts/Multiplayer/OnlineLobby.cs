@@ -46,6 +46,12 @@ namespace BB
         {
             SaveSystem.Data.net = yes ? 1 : 2;
             SaveSystem.Dirty();
+            // a new installation finds out whether this Meta account is the owner or a moderator
+            if (yes && MetaProfile.Exists && GameManager.Instance)
+            {
+                GameOwner.RecognizeOnce();
+                GameManager.Instance.StartCoroutine(BanList.Renew());
+            }
             statusText = "";
             Ping();
         }

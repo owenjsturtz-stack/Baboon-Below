@@ -23,6 +23,8 @@ namespace BB
             {
                 hand.Read(hand.index == 0 ? ControllerInput.Left : ControllerInput.Right, deltaTime, root.rotation, velocity);
                 hand.wasTouching = hand.touch;
+                if (hand.Jumped)
+                    PlaceAnew(hand);
                 HandCollision.PushOut(hand, handProbe);
             }
         }
@@ -38,6 +40,8 @@ namespace BB
             float realHead = root.TransformPoint(ControllerInput.headPos).y;
             foreach (var hand in hands)
             {
+                if (IsMissing(hand))
+                    continue;
                 hand.realPosition = Reach(hand);
                 if (hand.realPosition.y > realHead + .02f)
                     hand.highAt = Time.time;
@@ -50,6 +54,8 @@ namespace BB
 
                 var pull = hand.touch && !walking ? PullOfSurface(hand, deltaTime) : Vector3.zero;
                 hand.touch = HandCollision.Sweep(hand, hand.realPosition + pull, handsSlide ? 1 : MovementFeel.SlipOneHand, out var end);
+                if (GameMenus.CarriesHeavy(hand.index))
+                    hand.touch = false;
                 if (!hand.touch)
                     continue;
                 if (!hand.wasTouching)
@@ -64,7 +70,7 @@ namespace BB
             if ((hands[0].touch || hands[0].wasTouching) && (hands[1].touch || hands[1].wasTouching))
                 push *= .5f;
             // a controller that lost its tracking must not throw you across the room
-            return Vector3.ClampMagnitude(push, 16 * deltaTime + .02f);
+            return Vector3.ClampMagnitude(push, Settling ? SettleSpeed * deltaTime : FastestPush * deltaTime + .02f);
         }
 
         /// <summary>
@@ -109,6 +115,8 @@ namespace BB
             float slip = handsSlide ? 1 : both ? MovementFeel.SlipTwoHands : MovementFeel.SlipOneHand;
             foreach (var hand in hands)
             {
+                if (IsMissing(hand))
+                    continue;
                 hand.realPosition = Reach(hand);
                 if (hand.climb)
                 {
@@ -116,7 +124,7 @@ namespace BB
                     continue;
                 }
 
-                if (HandCollision.Sweep(hand, hand.realPosition, slip, out var end))
+                if (HandCollision.Sweep(hand, hand.realPosition, slip, out var end) && !GameMenus.CarriesHeavy(hand.index))
                     hand.touch = true;
                 hand.position = end;
                 HandCollision.LetGoWhenFar(hand, head);

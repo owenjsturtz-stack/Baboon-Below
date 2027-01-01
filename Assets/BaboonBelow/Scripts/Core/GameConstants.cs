@@ -4,10 +4,10 @@ namespace BB
     public static class GameConstants
     {
         /// <summary>Only games that speak the same language can play together. This changes when the messages between headsets change.</summary>
-        public const string Version = "1.2.1";
+        public const string Version = "1.5.0";
         /// <summary>The version players see, and the number that has to go up with every new file for the store.</summary>
-        public const string Release = "1.4.0";
-        public const int Build = 8;
+        public const string Release = "1.5.0";
+        public const int Build = 9;
         /// <summary>Small things are only for the hands. Your body walks over them and monsters see past them.</summary>
         public const int World = 8;
         public const int Barrier = 9;

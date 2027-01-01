@@ -12,7 +12,7 @@ namespace BB
         {
             if (fight == null)
             {
-                if (MultiplayerManager.IsHost)
+                if (MultiplayerManager.IsHost && !SpecialRooms.IdolAwake)
                 {
                     foreach (var player in Player.All)
                     {
@@ -69,6 +69,7 @@ namespace BB
                 }
             }
 
+            HurryUp();
             // stragglers get pulled into the fight
             var localPlayer = Player.LocalPlayer;
             if (localPlayer != null && !localPlayer.down && !fight.Contains(localPlayer.head, .1f))
@@ -91,6 +92,22 @@ namespace BB
             }
         }
 
+        /// <summary>How much faster the last monsters of a fight walk, so that nobody has to look for them.</summary>
+        public static float LastOnesHurry { get; private set; } = 1;
+        const int LastOnes = 2;
+        const float HurryAfter = 9;
+        const float HurryFactor = 1.45f;
+        static float fewSince;
+
+        static void HurryUp()
+        {
+            bool few = MultiplayerManager.IsHost && waves.Count == 0 && pending.Count == 0 && fight.type != RoomType.Boss
+                && Enemy.Alive <= LastOnes;
+            if (!few)
+                fewSince = Time.time;
+            LastOnesHurry = Time.time - fewSince > HurryAfter ? HurryFactor : 1;
+        }
+
         public static void ReadClear(MessageBuffer message)
         {
             int i = message.Byte();
@@ -101,6 +118,7 @@ namespace BB
             room.state = RoomState.Done;
             room.clearAt = Time.time;
             fight = null;
+            LastOnesHurry = 1;
             stat.rooms++;
             SoundPlayer.Fight(false);
             SoundPlayer.Play("door_open", room.center, .6f);

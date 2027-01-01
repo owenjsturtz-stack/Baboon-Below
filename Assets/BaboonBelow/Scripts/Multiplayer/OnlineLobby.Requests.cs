@@ -336,6 +336,7 @@ namespace BB
         {
             if (MultiplayerManager.Online || busy)
                 return;
+            FriendsManager.PauseNotes();
             busy = true;
             statusText = "One moment...";
             Ping();
@@ -354,6 +355,7 @@ namespace BB
                 yield return SignIn(reply);
                 if (reply.Ok)
                 {
+                    yield return FriendsManager.EmptyNote();
                     using (var request = SendRequest("DELETE", Auth + "users/" + myPlayerId, null, true, 8))
                     {
                         request.SetRequestHeader("ProjectId", Project);

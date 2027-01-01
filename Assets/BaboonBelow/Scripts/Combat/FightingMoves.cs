@@ -70,9 +70,10 @@ namespace BB
             float speed)
         {
             var weaponType = weapon.Type;
-            float progress = Mathf.Clamp(speed / 4.2f, .62f, 1.55f);
+            float progress = SwingPower.Damage(speed);
+            bool heavy = SwingPower.IsHeavy(speed);
             float dmg = weapon.Damage * progress * RunInventory.DmgMul(true);
-            var hit = new HitInfo { knock = weaponType.knock * progress * 1.9f };
+            var hit = new HitInfo { knock = weaponType.knock * progress * 1.9f, heavy = heavy && part.damageFactor >= .5f };
             bool power = weapon.kind == WeaponKind.Fist && Time.time < weaponHand.powerUntil;
             if (power)
             {
@@ -99,8 +100,8 @@ namespace BB
                 DungeonRun.stat.parries++;
                 dmg *= 1.6f;
                 SoundPlayer.Play("parry", place, 1);
-                VisualEffects.Emit(VisualEffects.T.Star, place, Vector3.zero, 1.1f, .22f, Color.white);
-                VisualEffects.Shock(place, 1.2f, new Color(1, .95f, .6f), .25f, .1f);
+                VisualEffects.Emit(VisualEffects.T.Star, place, Vector3.zero, .34f, .16f, new Color(1, .96f, .86f, .8f));
+                VisualEffects.Burst(VisualEffects.T.Spark, place, 14, 4.5f, .05f, .35f, new Color(1, .86f, .55f), direction * 2);
                 GameMenus.Toast("PARRY!", "", .9f, new Color(1, .95f, .5f));
                 int level = RunInventory.Level(BoonKind.ParryMaster);
                 RunInventory.parryUntil = level > 0 ? Time.time + 5 : 0;
@@ -114,8 +115,10 @@ namespace BB
             }
 
             bool dead = Deal(enemy, dmg * part.damageFactor, place, direction, hit, weapon, true, part);
-            ControllerInput.Buzz(weaponHand.index, Mathf.Clamp01(.45f + .16f * weaponType.knock * progress),
-                .05f + .03f * weaponType.knock);
+            ControllerInput.Buzz(weaponHand.index, Mathf.Clamp01((heavy ? .55f : .28f) + .16f * weaponType.knock * progress),
+                (heavy ? .06f : .035f) + .03f * weaponType.knock);
+            if (enemy.kind == EnemyKind.Dummy)
+                CastleHub.ShowSwing(speed);
             if (weapon.kind != WeaponKind.Fist && !weaponType.Caster)
                 weaponHand.Charge(.13f * Mathf.Clamp(weaponType.damage / 17, .7f, 1.6f));
             else if (weapon.kind == WeaponKind.Fist)
@@ -136,7 +139,7 @@ namespace BB
             if (enemy.Frozen)
                 damage *= 1.25f + .4f * RunInventory.Level(BoonKind.Shatter);
             if (enemy.state == EnemyState.Stun)
-                damage *= 1.2f;
+                damage *= enemy.Dizzy ? 1.6f : 1.2f;
             hit.crit = cr;
             hit.direction = way;
             if ((weapon.bonuses & WeaponBonus.Heavy) != 0)
@@ -179,7 +182,10 @@ namespace BB
             var tint = armor ? new Color(.7f, .75f, .8f) : cr ? new Color(1, .8f, .2f) : Color.white;
             VisualEffects.Number(place + Vector3.up * .15f, Mathf.Max(1, Mathf.RoundToInt(damage)).ToString() + (cr ? "!" : ""), tint,
                 (cr ? 1.5f : 1) * (.8f + .5f * amount));
-            VisualEffects.HitSparks(place, way, armor ? new Color(.8f, .85f, 1) : weapon.Type.color, amount);
+            if (armor)
+                VisualEffects.HitSparks(place, way, new Color(.8f, .85f, 1), amount);
+            else
+                VisualEffects.Splinters(place, way, enemy.type.PieceColor, amount);
             if (armor)
             {
                 SoundPlayer.Play("parry", place, .5f, 1.5f);
@@ -189,13 +195,13 @@ namespace BB
                 SoundPlayer.Play(enemy.HitSound, place, .75f + .25f * amount, 1.1f - .25f * amount);
                 if (cr)
                     SoundPlayer.Play("crit", place, .8f);
-                else if (melee && weapon.Type.knock > 1.4f)
+                else if (melee && (weapon.Type.knock > 1.4f || hit.heavy))
                     SoundPlayer.Play("hit_heavy", place, .6f);
                 else if (melee && weapon.kind == WeaponKind.Fist && Helpers.Chance(.3f))
                     SoundPlayer.Play("bonk", place, .35f);
             }
 
-            enemy.LocalHit(damage, way, amount);
+            enemy.LocalHit(damage, way, amount, hit.heavy || hit.slam || hit.thrown);
             enemy.SendHit(hit, damage);
             if (part != null && part.label != null)
                 enemy.PartTouched(part, damage);
@@ -257,7 +263,7 @@ namespace BB
 
         void Palm(TrackedHand hand, float imp)
         {
-            if (imp > .7f)
+            if (imp > .7f && !HollowWalls.Knock(hand, imp))
             {
                 SoundPlayer.Play("palm", hand.position, Mathf.Clamp01(imp / 5) * .7f, hand.climb ? 1.4f : World.biome == Biome.All[4]
                     || World.biome == Biome.All[2] ? 1.32f : World.biome == Biome.All[1] ? .95f : 1.1f);

@@ -12,7 +12,7 @@ namespace BB
     public static class OwnerRoom
     {
         public static bool guests;
-        static Transform root, door, keypad;
+        static Transform root, door, handPlate;
         static float lift;
         static bool open, was;
         static float outT;
@@ -48,7 +48,7 @@ namespace BB
         public static void Gone()
         {
             veil = null;
-            root = door = keypad = show = null;
+            root = door = handPlate = show = null;
             sign = null;
             rude = null;
             lift = 0;
@@ -64,8 +64,9 @@ namespace BB
             var tile = World.Tile("Owner", new Color(1.5f, 1.3f, 1.1f));
             World.Show(target, "owner frame", tile,
                 new List<(string, Vector3, Quaternion,
-                Vector3)> { ("owner_frame", new Vector3(World.DoorX, 0, World.HallFrontZ - .02f), back, Vector3.one),
-                ("owner_pad", new Vector3(World.DoorX + 1.62f, 1.12f, World.HallFrontZ - .035f), back, Vector3.one) });
+                Vector3)> { ("owner_frame", new Vector3(World.DoorX, 0, World.HallFrontZ - .02f), back, Vector3.one) });
+            World.PieceIn(target, "hand_plate", new Vector3(World.DoorX + 1.62f, 1.12f, World.HallFrontZ - .05f), back, Vector3.one,
+                Atmosphere.lights);
             door = new GameObject("golden door").transform;
             door.SetParent(target, false);
             door.localPosition = Door;
@@ -81,15 +82,13 @@ namespace BB
             Helpers.NewBoxCollider(door, new Vector3(0, 1.3f, 0), new Vector3(1.94f, 2.6f, .16f), GameConstants.World, "door");
             sign = GameMenus.Text(target, "OWNER ONLY", 2.1f, gold);
             sign.transform.localPosition = new Vector3(World.DoorX, 4.02f, World.HallFrontZ - .08f);
-            keypad = new GameObject("keypad").transform;
-            keypad.SetParent(target, false);
-            keypad.localPosition = new Vector3(World.DoorX + 1.62f, 1.12f, World.HallFrontZ - .09f);
-            var label = GameMenus.Text(keypad, "CODE", .52f, new Color(.06f, .20f, .26f));
-            label.transform.localPosition = new Vector3(0, .15f, .012f);
-            GameMenus.Add(new Interactable { transform = keypad, radius = .24f, color = gold, title = () => "Golden Keypad",
+            handPlate = new GameObject("hand plate").transform;
+            handPlate.SetParent(target, false);
+            handPlate.localPosition = new Vector3(World.DoorX + 1.62f, 1.12f, World.HallFrontZ - .09f);
+            GameMenus.Add(new Interactable { transform = handPlate, radius = .24f, color = gold, title = () => "Golden Hand",
                 info = () => GameOwner.IsThisDevice ? "You are the owner. The door knows you"
-                : "Type the secret owner code.\nOnly the owner of the game has it", isAllowed = () => !GameOwner.IsThisDevice,
-                onUse = height => Keypad() });
+                : "It only knows the hand of the owner", isAllowed = () => !GameOwner.IsThisDevice,
+                onUse = height => TouchPlate() });
             veil = new InvisibleBarrier(target, Door, Vector3.back, gold, () => "the owner");
             GameMenus.Add(new Interactable { transform = door, offset = new Vector3(0, 1.2f, .1f), radius = .01f, color = gold,
                 title = () => "The Golden Door", info = () => "Only the owner of the game can open it",
@@ -187,69 +186,28 @@ namespace BB
                 ? "Press <color=#FFD36B>Q</color> to open your menu anywhere.\nWith the hammer, left click close to a player to ban them.\nThe game always asks first, so nobody gets banned by accident." : "Press <color=#FFD36B>X</color> on the left controller to open your menu anywhere.\nHold grip with the hammer and hit a player to ban them.\nThe game always asks first, so nobody gets banned by accident.", .44f, new Vector2(0, -.285f), GameMenus.Cream, 1.30f);
         }
 
-        // ---------- typing the secret code
-        static string typed = "";
+        // ---------- the golden hand next to the door
         static bool wait;
-        public static void Keypad()
+
+        /// <summary>Somebody puts their hand on the golden plate. It asks online whether their Meta account is the owner.</summary>
+        public static void TouchPlate()
         {
-            typed = "";
-            wait = false;
-            var parent = GameMenus.Open("THE OWNER CODE", .86f, .66f, null, .64f);
-            var show_ = GameMenus.Label(parent, "", .50f, new Vector2(0, .205f), Color.white);
-            var note = GameMenus.Label(parent, "", .27f, new Vector2(0, .142f), GameMenus.Cream);
-            const string key = GameOwner.CodeLetters;
-            PushButton ok = null;
-            void Fresh_()
+            if (wait)
+                return;
+            if (!OnlineLobby.Allowed)
             {
-                string line = "";
-                for (int i = 0; i < GameOwner.CodeLength; i++)
-                    line += (i > 0 && i % 4 == 0 ? " - " : "") + (i >= typed.Length ? "<color=#8F8778>_</color>" : i < typed.Length - 4
-                        ? "<color=#FFD36B>*</color>" : typed[i].ToString());
-                show_.text = line;
-                note.text = wait ? "Checking..." : "20 letters and numbers. The owner keeps them in a secret place";
+                SoundPlayer.PlayUi("deny");
+                GameMenus.Toast("ONLINE PLAY IS OFF", "Allow it at the Code Machine first", 3.5f, new Color(1, .6f, .45f));
+                return;
             }
 
-            for (int i = 0; i < key.Length; i++)
-            {
-                char letter = key[i];
-                new PushButton(parent, new Vector3((i % 8 - 3.5f) * .094f, .075f - i / 8 * .082f, -.012f), .086f, .074f, letter.ToString(),
-                    GameMenus.Grey, () =>
-                {
-                    if (typed.Length < GameOwner.CodeLength && !wait)
-                        typed += letter;
-                    Fresh_();
-                }, .38f);
-            }
-
-            new PushButton(parent, new Vector3(-.305f, -.275f, -.012f), .20f, .078f, "DELETE", GameMenus.Red, () =>
-            {
-                if (typed.Length > 0 && !wait)
-                    typed = typed.Substring(0, typed.Length - 1);
-                Fresh_();
-            }, .28f);
-            ok = new PushButton(parent, new Vector3(0, -.275f, -.012f), .36f, .078f, "OPEN THE DOOR", GameMenus.Green, () =>
-            {
-                wait = true;
-                Fresh_();
-                GameOwner.TryCode(typed, Done);
-            }, .30f)
-            {
-                isAllowed = () => typed.Length == GameOwner.CodeLength && !wait
-            };
-            new PushButton(parent, new Vector3(.305f, -.275f, -.012f), .20f, .078f, "CLOSE", GameMenus.Wood, GameMenus.Close, .28f);
-            if (Application.platform != RuntimePlatform.Android)
-                new PushButton(parent, new Vector3(.36f, .285f, -.012f), .11f, .055f, "PASTE", GameMenus.Blue, () =>
-                {
-                    typed = GameOwner.Norm(GUIUtility.systemCopyBuffer);
-                    Fresh_();
-                }, .24f);
-            Fresh_();
+            wait = true;
+            GameOwner.Recognize(Done);
         }
 
         static void Done(bool ok)
         {
             wait = false;
-            GameMenus.Close();
             if (ok)
             {
                 SoundPlayer.Jingle("j_clear");
@@ -261,7 +219,7 @@ namespace BB
             {
                 SoundPlayer.PlayUi("deny");
                 SoundPlayer.Play("laugh", Door + Vector3.up * 1.5f, .8f);
-                GameMenus.Toast("NOPE!", "That is not the owner code", 3, new Color(1, .6f, .45f));
+                GameMenus.Toast("NOPE!", "This is not the hand of the owner", 3, new Color(1, .6f, .45f));
             }
         }
 

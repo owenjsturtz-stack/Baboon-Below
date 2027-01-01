@@ -55,6 +55,8 @@ namespace BB
                 return;
             }
 
+            if (IdolAct(room, code - 100, arg))
+                return;
             switch (code)
             {
                 case 101:
@@ -85,6 +87,7 @@ namespace BB
         {
             riddles.Clear();
             onAct.Clear();
+            ForgetIdols();
         }
 
         static void DressNew(Room otherRoom, SeededRandom random, Vector3 forward, Vector3 side, float yaw)
@@ -145,6 +148,9 @@ namespace BB
                     break;
                 case RoomType.Captive:
                     Captive(otherRoom, forward, yaw);
+                    break;
+                case RoomType.Idol:
+                    MakeIdol(otherRoom, forward, yaw);
                     break;
             }
         }
@@ -241,6 +247,7 @@ namespace BB
 
         static void TickNew(float deltaTime)
         {
+            TickIdols(deltaTime);
             foreach (var riddle in riddles)
             {
                 if (World.currentRoom != riddle.room)

@@ -67,14 +67,18 @@ namespace BB
         /// <summary>How the stick turns: 0 smooth, 1 steps of 45 degrees, 2 steps of 30 degrees.</summary>
         public int turn = 1;
         public int res;
-        public bool hud = true;
+        /// <summary>Also shows my life in front of my eyes. Normally it is only on the wrist.</summary>
+        public bool healthInView;
         public bool leftHanded;
         /// <summary>Only for the owner: other numbers for the feeling of running, 0 means normal.</summary>
         public float ownerPush, ownerTopSpeed, ownerFloorGrip;
         public bool toggle;
         public bool easy;
-        public bool numbers = true;
+        /// <summary>Numbers that fly out of a monster when it gets hit.</summary>
+        public bool hitNumbers;
         public bool haptics = true;
+        /// <summary>A locked copy of my rights lies online, so this Meta account keeps them after a new installation.</summary>
+        public bool ownerKept, roomKept;
         public bool badge = true;
         public CameraSettings camera = new CameraSettings();
         public SavedRun run = new SavedRun();

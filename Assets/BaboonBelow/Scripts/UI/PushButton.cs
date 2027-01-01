@@ -6,7 +6,7 @@ using UnityEngine;
 namespace BB
 {
     /// <summary>A button you push with your hand, point at and pull the trigger, or click with the mouse.</summary>
-    public sealed class PushButton
+    public sealed partial class PushButton
     {
         public readonly Transform transform;
         public readonly float width, height;
@@ -21,15 +21,22 @@ namespace BB
         /// <summary>A button on the film camera: only for a free hand that is close.</summary>
         public bool film;
         readonly bool[] front = new bool[2];
+        /// <summary>A new button waits until the hand has moved away. So the push that opened its page does not push it too.</summary>
+        readonly bool[] fresh = { true, true };
         readonly Vector3 home;
         static readonly Dictionary<int, Mesh> boxes = new Dictionary<int, Mesh>();
         bool highlighted, dimmed;
-        public static void Forget() => boxes.Clear();
+        public static void Forget()
+        {
+            boxes.Clear();
+            shades.Clear();
+        }
+
         static Mesh BoxMesh(float width, float height)
         {
             int k = Mathf.RoundToInt(width * 1000) * 4096 + Mathf.RoundToInt(height * 1000);
             if (!boxes.TryGetValue(k, out var mesh) || !mesh)
-                boxes[k] = mesh = MeshShapes.RoundBox(new Vector3(width * .5f, height * .5f, .016f), .012f);
+                boxes[k] = mesh = MeshShapes.RoundBox(new Vector3(width * .5f, height * .5f, .016f), .012f, -1.6f);
             return mesh;
         }
 
@@ -41,7 +48,7 @@ namespace BB
             this.onPress = action;
             color = tint;
             home = lp;
-            var created = Helpers.NewObject("button", parent, BoxMesh(w, h), AssetLoader.Flat(tint));
+            var created = Helpers.NewObject("button", parent, BoxMesh(w, h), AssetLoader.Painted(tint));
             transform = created.transform;
             transform.localPosition = lp;
             renderer = created.GetComponent<MeshRenderer>();
@@ -69,12 +76,23 @@ namespace BB
         public bool Poke(int i, Vector3 tip)
         {
             var local = transform.InverseTransformPoint(tip);
+            if (onSlide != null)
+            {
+                Follow(local);
+                return false;
+            }
+
             bool over = Mathf.Abs(local.x) < width * .5f + .012f && Mathf.Abs(local.y) < height * .5f + .012f;
             if (!over || local.z < -.30f || local.z > .16f)
             {
                 front[i] = local.z < -.03f && over;
+                fresh[i] = false;
                 return false;
             }
+
+            if (fresh[i] && local.z > -.07f)
+                return false;
+            fresh[i] = false;
 
             if (local.z < -.035f)
             {
@@ -103,6 +121,7 @@ namespace BB
                 return false;
             k = -start.z / end.z;
             var other = start + end * k;
+            hitAt = other.x / width + .5f;
             return k < max && Mathf.Abs(other.x) < width * .5f && Mathf.Abs(other.y) < height * .5f;
         }
 
@@ -112,6 +131,7 @@ namespace BB
                 return;
             cooldown = Time.unscaledTime + .28f;
             push = 1;
+            swingSpeed = 150;
             if (!IsUsable)
             {
                 SoundPlayer.PlayUi("deny");
@@ -130,16 +150,18 @@ namespace BB
         {
             hover = Mathf.MoveTowards(hover, 0, deltaTime * 7);
             push = Mathf.MoveTowards(push, 0, deltaTime * 6);
-            transform.localPosition = home + Vector3.forward * (push * (film ? .004f : .014f)) + Vector3.back * (hover * .006f);
+            if (hangs)
+                Swing(deltaTime);
+            else
+                transform.localPosition = home + rest * (Vector3.forward * (push * (film ? .004f : .014f)) + Vector3.back * (hover * .006f));
             bool l = hover > .25f;
             bool q = !IsUsable;
             if (l != highlighted || q != dimmed)
             {
                 highlighted = l;
                 dimmed = q;
-                renderer.sharedMaterial = AssetLoader.Flat(q ? new Color(.26f, .25f, .26f) : l ? Color.Lerp(color, Color.white, .28f)
-                    : color);
-                label.color = q ? new Color(.62f, .60f, .58f) : Color.white;
+                renderer.sharedMaterial = Surface(q, l);
+                label.color = q ? new Color(.62f, .60f, .58f) : wood ? color : Color.white;
             }
 
             if (text != null)

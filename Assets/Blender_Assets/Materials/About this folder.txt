@@ -1,0 +1,1 @@
+Every .blend file has its material inside. It is named like the model and uses the two pictures in Textures.

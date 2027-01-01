@@ -1,0 +1,46 @@
+namespace BB
+{
+    /// <summary>All boons a player can choose during a run.</summary>
+    public enum BoonKind
+    {
+        EmberFists,
+        Meltdown,
+        VolcanoSlam,
+        SparkPlug,
+        HotTemper,
+        Wildfire,
+        ColdKnuckles,
+        Shatter,
+        IceArmor,
+        FrostNova,
+        ColdSnap,
+        ChainBop,
+        ThunderClap,
+        StaticFur,
+        Overcharge,
+        StormRunner,
+        HeavyHands,
+        SilverbackSlam,
+        WarCry,
+        Vampire,
+        Berserk,
+        ThickSkull,
+        BigBanana,
+        Magnet,
+        GoldenTouch,
+        Lucky,
+        CritBananas,
+        Bargain,
+        TreasureNose,
+        BoomerArm,
+        TwinThrow,
+        ParryMaster,
+        ReturnToSender,
+        OrbitSkulls,
+        LittleBuddy,
+        DeathFromAbove,
+        NineLives,
+        GiantGrip,
+        Count
+    }
+}

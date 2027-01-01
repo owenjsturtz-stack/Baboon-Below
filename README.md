@@ -109,7 +109,7 @@ The PC version needs a headset. There is no keyboard and mouse mode in the downl
 | Move | Push off the floor and walls with your hands |
 | Hop | Push off the floor hard with both hands |
 | Climb | Hold GRIP on ivy, vines and climbing walls |
-| Turn | Right stick. In the settings you can choose steps, the other stick or no stick at all |
+| Turn | Turn your body. Or switch on *Joystick Turning* in the settings, then the right stick turns you |
 | Fight | Hold GRIP to take out your weapon, then swing |
 | Throw | Let go while swinging, and the weapon flies back to you |
 | Special move | TRIGGER, after hitting things to charge it up |

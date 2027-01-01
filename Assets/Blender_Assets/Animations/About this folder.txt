@@ -1,0 +1,1 @@
+Baboon Below moves its models with code (Enemies, Bosses, Player), so there are no animation files yet.

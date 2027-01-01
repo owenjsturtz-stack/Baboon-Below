@@ -44,8 +44,8 @@ Unity 6000.7.1f1, URP, OpenXR, Input System only, Unity Transport.
 ### Code
 
 - Match the style of the file you are editing. Do not reformat or split files unless asked.
-- Read controls through `Inp.cs` (Input System). Do not use the old `UnityEngine.Input` class.
-- Network messages are in `Net.cs`. Add new `Ev` values at the end, and keep each message's write and read order identical.
+- Read controls through `ControllerInput.cs` (Input System). Do not use the old `UnityEngine.Input` class.
+- Network messages are in `MultiplayerManager.cs`. Add new `GameEvent` values at the end, and keep each message's write and read order identical.
 - This runs on a standalone headset: avoid allocations, `Find` calls and `GetComponent` in per-frame code, and reuse objects.
 - Check Unity APIs against this Unity version instead of guessing.
 
